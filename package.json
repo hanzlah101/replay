@@ -7,8 +7,8 @@
   "type": "module",
   "scripts": {
     "dev": "bun --filter desktop tauri dev",
-    "build": "bun --filter desktop tauri build",
-    "typecheck": "bun --filter '*' typecheck",
+    "build": "bun --filter './apps/*' build",
+    "typecheck": "bun --filter './apps/*' typecheck",
     "check": "ultracite check",
     "fix": "ultracite fix",
     "prepare": "lefthook install"
