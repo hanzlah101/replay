@@ -61,14 +61,15 @@ apps/desktop/          Tauri v2 + React 19 + Vite + TypeScript
 Commands (run from the repo root):
 
 - `bun install` — install dependencies
-- `bun dev` — run the desktop app (`tauri dev`)
-- `bun run build` — build the desktop app bundle
+- `bun dev` — run every app's `dev` script side by side in mprocs (`scripts/dev.ts`)
+- `bun run build` — run every app's `build` script
 - `bun check` / `bun fix` — Ultracite (Oxlint + Oxfmt) lint and format
-- `bun typecheck` — TypeScript
+- `bun typecheck` — TypeScript, root scripts and every app
 - `cargo clippy` / `cargo fmt` — Rust, from `apps/desktop/src-tauri`
 
 ## Conventions
 
+- Every app in `apps/*` exposes `dev`, `build` and `typecheck` scripts. `bun dev` finds apps by their `dev` script, so a new app needs no mprocs config. Give each app its own dev port (desktop uses 1420 and 1421).
 - Use Bun for everything (`bun`, `bunx`); never npm, pnpm or yarn.
 - Ultracite owns lint and format. Run `bun fix` before committing (Lefthook runs it on pre-commit). Do not add ESLint, Prettier or Biome.
 - React Compiler handles memoization: do not add `useMemo`, `useCallback` or `memo` by hand.
