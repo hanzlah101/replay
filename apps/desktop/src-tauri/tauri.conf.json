@@ -1,18 +1,18 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
-  "productName": "Takeaway",
+  "productName": "Replay",
   "version": "0.1.0",
-  "identifier": "com.takeaway.desktop",
+  "identifier": "com.replay.desktop",
   "build": {
-    "beforeDevCommand": "bun run dev",
+    "beforeDevCommand": "bun run dev:vite",
     "devUrl": "http://localhost:1420",
-    "beforeBuildCommand": "bun run build",
+    "beforeBuildCommand": "bun run build:vite",
     "frontendDist": "../dist"
   },
   "app": {
     "windows": [
       {
-        "title": "Takeaway",
+        "title": "Replay",
         "width": 1200,
         "height": 800,
         "minWidth": 800,
