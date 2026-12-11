@@ -4,7 +4,7 @@ Working memory for AI agents in this repo. This file holds the broad scope, not 
 
 ## Product
 
-**Takeaway** (working name; alternatives: Wallflower, TL;DW) is a local-first AI meeting assistant, similar in spirit to Granola.
+**Replay** is a local-first AI meeting assistant, similar in spirit to Granola.
 
 > "Every meeting, to go. Notes, recap video and Jira tickets, cooked on your laptop."
 
@@ -46,7 +46,7 @@ Capture (mic + meeting audio/video, separate streams) → live local transcripti
 
 M1 Capture → M2 Transcribe → M3 Understand (LLM + enhanced notes) → M4 Verify → M5 Recap video → M6 Ship (Jira approval flow, demo).
 
-Open questions: final name; 4B vs 8B LLM quality/speed; Jira vs GitHub Issues for the demo.
+Open questions: 4B vs 8B LLM quality/speed; Jira vs GitHub Issues for the demo.
 
 ## Repo
 
