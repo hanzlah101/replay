@@ -46,6 +46,41 @@
   --radius-2xl: calc(var(--radius) * 1.8);
   --radius-3xl: calc(var(--radius) * 2.2);
   --radius-4xl: calc(var(--radius) * 2.6);
+
+  /* Button gradients: each solid fill runs from a lifted top to a deeper base. */
+  --color-primary-highlight: color-mix(in oklab, var(--primary), white 14%);
+  --color-primary-shade: color-mix(in oklab, var(--primary), black 8%);
+  --color-secondary-shade: color-mix(in oklab, var(--secondary), black 4%);
+  --color-destructive-solid: var(--destructive-solid);
+  --color-destructive-highlight: color-mix(
+    in oklab,
+    var(--destructive-solid),
+    white 16%
+  );
+  --color-destructive-shade: color-mix(
+    in oklab,
+    var(--destructive-solid),
+    black 10%
+  );
+  --color-destructive-foreground: var(--destructive-foreground);
+
+  /* Skeuomorphic depth: soft drop, top highlight, inner edge, bottom lip. */
+  --shadow-skeuo:
+    0 1px 2px 0 oklch(0 0 0 / 0.05), inset 0 1px 0 0 oklch(1 0 0 / 0.06),
+    inset 0 -2px 0 0 oklch(0 0 0 / 0.04);
+  --shadow-skeuo-solid:
+    0 1px 2px 0 oklch(0 0 0 / 0.1), inset 0 1px 0 0 oklch(1 0 0 / 0.22),
+    inset 0 0 0 1px oklch(0 0 0 / 0.14), inset 0 -2px 0 0 oklch(0 0 0 / 0.1);
+  --shadow-skeuo-pressed:
+    inset 0 1px 3px 0 oklch(0 0 0 / 0.24), inset 0 0 0 1px oklch(0 0 0 / 0.14);
+
+  /* Spinner: one tick per bar (12, see spinner.tsx), like the native macOS activity indicator. */
+  --animate-spinner: spinner 0.7s steps(12, end) infinite;
+  @keyframes spinner {
+    to {
+      rotate: 360deg;
+    }
+  }
 }
 
 :root {
@@ -64,6 +99,8 @@
   --accent: oklch(0.97 0 0);
   --accent-foreground: oklch(0.205 0 0);
   --destructive: oklch(0.577 0.245 27.325);
+  --destructive-solid: oklch(0.577 0.245 27.325);
+  --destructive-foreground: oklch(0.985 0 0);
   --border: oklch(0.922 0 0);
   --input: oklch(0.922 0 0);
   --ring: oklch(0.708 0 0);
@@ -84,6 +121,7 @@
 }
 
 .dark {
+  color-scheme: dark;
   --background: oklch(0.145 0 0);
   --foreground: oklch(0.985 0 0);
   --card: oklch(0.205 0 0);
@@ -99,6 +137,8 @@
   --accent: oklch(0.269 0 0);
   --accent-foreground: oklch(0.985 0 0);
   --destructive: oklch(0.704 0.191 22.216);
+  --destructive-solid: oklch(0.577 0.215 27);
+  --destructive-foreground: oklch(0.985 0 0);
   --border: oklch(1 0 0 / 10%);
   --input: oklch(1 0 0 / 15%);
   --ring: oklch(0.556 0 0);
