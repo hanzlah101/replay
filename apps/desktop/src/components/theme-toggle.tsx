@@ -10,7 +10,7 @@ export const ThemeToggle = () => {
 
   return (
     <Button
-      variant="outline"
+      variant="ghost"
       size="icon"
       aria-label={dark ? "Switch to light theme" : "Switch to dark theme"}
       onClick={() => {
