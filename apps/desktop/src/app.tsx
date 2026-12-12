@@ -12,8 +12,8 @@ import {
   Trash2Icon,
   XIcon,
 } from "lucide-react";
+import { useTheme } from "next-themes";
 import type { ComponentProps, ComponentType } from "react";
-import { useState } from "react";
 
 import { Button } from "@/components/ui/button";
 import { Spinner } from "@/components/ui/spinner";
@@ -89,9 +89,8 @@ const iconSizes: Size[] = ["icon-xs", "icon-sm", "icon", "icon-lg", "icon-xl"];
 const columns = ["Text", "With icon", "Icon only", "Loading", "Disabled"];
 
 export const App = () => {
-  const [dark, setDark] = useState(() =>
-    document.documentElement.classList.contains("dark")
-  );
+  const { resolvedTheme, setTheme } = useTheme();
+  const dark = resolvedTheme === "dark";
 
   return (
     <main className="mx-auto flex min-h-svh max-w-6xl flex-col gap-10 px-8 py-10">
@@ -108,8 +107,7 @@ export const App = () => {
           size="icon"
           aria-label={dark ? "Switch to light theme" : "Switch to dark theme"}
           onClick={() => {
-            document.documentElement.classList.toggle("dark", !dark);
-            setDark(!dark);
+            setTheme(dark ? "light" : "dark");
           }}
         >
           {dark ? <SunIcon /> : <MoonIcon />}
