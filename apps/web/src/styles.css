@@ -1,0 +1,179 @@
+@import "tailwindcss";
+@import "@fontsource-variable/inter";
+@import "@fontsource-variable/bricolage-grotesque/wdth.css";
+
+/*
+ * The landing page is dark only: its artwork is lit from a dark field, and a
+ * meeting tool's site reads like the room after the lights go down.
+ */
+@theme {
+  --font-sans: "Inter Variable", ui-sans-serif, system-ui, sans-serif;
+  --font-display: "Bricolage Grotesque Variable", var(--font-sans);
+
+  --color-ink: #05070d;
+  --color-panel: #0a0f1c;
+  --color-raised: #111829;
+  --color-line: rgb(148 170 230 / 0.12);
+  --color-line-strong: rgb(148 170 230 / 0.22);
+  --color-fg: #e9eef9;
+  --color-muted-foreground: #94a2c2;
+  --color-faint: #5f6c8a;
+  --color-cobalt: #2f5bea;
+  --color-cobalt-hi: #4677f5;
+  --color-sky: #8fb1ff;
+  --color-live: #ff5d52;
+
+  /*
+   * The desktop app's dark-theme tokens (apps/desktop/src/index.css), so the
+   * site's buttons and panels are the app's own.
+   */
+  --color-foreground: var(--color-fg);
+  --color-primary: oklch(0.5 0.19 262);
+  --color-primary-foreground: oklch(1 0 0);
+  --color-primary-highlight: color-mix(
+    in oklab,
+    var(--color-primary),
+    white 14%
+  );
+  --color-primary-shade: color-mix(in oklab, var(--color-primary), black 8%);
+  --color-muted: oklch(0.269 0 0);
+  --color-border: oklch(1 0 0 / 10%);
+  --color-input: oklch(1 0 0 / 15%);
+  --color-ring: oklch(0.6 0.17 262);
+
+  /* Skeuomorphic depth: soft drop, top highlight, inner edge, bottom lip. */
+  --shadow-skeuo:
+    0 1px 2px 0 oklch(0 0 0 / 0.05), inset 0 1px 0 0 oklch(1 0 0 / 0.06),
+    inset 0 -2px 0 0 oklch(0 0 0 / 0.04);
+  --shadow-skeuo-solid:
+    0 1px 2px 0 oklch(0 0 0 / 0.1), inset 0 1px 0 0 oklch(1 0 0 / 0.22),
+    inset 0 0 0 1px oklch(0 0 0 / 0.14), inset 0 -2px 0 0 oklch(0 0 0 / 0.1);
+  --shadow-skeuo-pressed:
+    inset 0 1px 3px 0 oklch(0 0 0 / 0.24), inset 0 0 0 1px oklch(0 0 0 / 0.14);
+
+  --color-traffic-close: #ff5f57;
+  --color-traffic-minimize: #febc2e;
+  --color-traffic-zoom: #28c840;
+
+  /* Display sizes scale with the window between a phone and a wide screen. */
+  --text-hero: clamp(3.25rem, 10vw, 7.5rem);
+  --text-hero--line-height: 0.92;
+  --text-title: clamp(2.25rem, 5.5vw, 4.25rem);
+  --text-title--line-height: 0.98;
+  --text-closing: clamp(2.5rem, 7vw, 5.5rem);
+  --text-closing--line-height: 0.95;
+
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+}
+
+@layer base {
+  html {
+    color-scheme: dark;
+    background: var(--color-ink);
+    scroll-behavior: smooth;
+    scroll-padding-top: 5rem;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    html {
+      scroll-behavior: auto;
+    }
+  }
+
+  body {
+    background: var(--color-ink);
+    color: var(--color-fg);
+    font-family: var(--font-sans);
+    overscroll-behavior-y: none;
+  }
+
+  ::selection {
+    background: color-mix(in oklab, var(--color-cobalt) 55%, transparent);
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--color-sky);
+    outline-offset: 3px;
+  }
+}
+
+@utility text-balance {
+  text-wrap: balance;
+}
+
+/* Bricolage's narrower cut for headlines. */
+@utility font-display-tight {
+  font-family: var(--font-display);
+  font-variation-settings: "wdth" 82;
+  letter-spacing: -0.035em;
+}
+
+/* Hides a scrollbar while keeping the content scrollable. */
+@utility no-scrollbar {
+  scrollbar-width: none;
+  &::-webkit-scrollbar {
+    display: none;
+  }
+}
+
+/*
+ * A raised panel, the desktop Card's dark look: a faint top-to-bottom lift, an
+ * inset ring and the skeuo shadow, laid on the page color so artwork behind
+ * it never shows through.
+ */
+@utility surface {
+  background:
+    linear-gradient(
+      in oklab to bottom,
+      color-mix(in oklab, var(--color-input) 40%, transparent),
+      color-mix(in oklab, var(--color-input) 15%, transparent)
+    ),
+    var(--color-ink);
+  box-shadow:
+    var(--shadow-skeuo),
+    inset 0 0 0 1px var(--color-border);
+}
+
+/*
+ * The hero's load sequence, in CSS so it plays on the server-rendered page
+ * without waiting for JavaScript. Stagger with animation-delay.
+ */
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(16px);
+    filter: blur(8px);
+  }
+}
+
+@utility animate-rise {
+  animation: rise 0.8s var(--ease-out) var(--delay, 0ms) both;
+}
+
+/* Fades artwork to transparent on all four sides, so its box never shows. */
+@utility fade-edges {
+  mask-image:
+    linear-gradient(to right, transparent, black 15%, black 85%, transparent),
+    linear-gradient(to bottom, transparent, black 15%, black 80%, transparent);
+  mask-composite: intersect;
+}
+
+/* Shows only the played part of a waveform: clips off --unplayed on the right. */
+@utility clip-unplayed {
+  clip-path: inset(0 var(--unplayed, 100%) 0 0);
+}
+
+/* A member's initial on cobalt, mixed by --tint so a row of them steps down. */
+@utility avatar {
+  background-color: color-mix(
+    in oklab,
+    var(--color-cobalt) var(--tint, 60%),
+    var(--color-raised)
+  );
+}
+
+/* Lines in a drawing fade in from its left edge instead of starting mid-air. */
+@utility fade-in-left {
+  mask-image: linear-gradient(to right, transparent, black 18%);
+}

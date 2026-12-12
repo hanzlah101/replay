@@ -1,6 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 
-// The landing page. Empty for now.
+import { LandingPage } from "@/modules/landing/pages/landing-page";
+
 export const Route = createFileRoute("/")({
-  component: () => null,
+  component: LandingPage,
 });
