@@ -26,8 +26,10 @@ const CLOCK_MS = 60_000;
  */
 export const AppLayout = () => {
   const isFullscreen = useIsFullscreen();
-  const { has } = useAuth();
-  const isSubscribed = has({ plan: REPLAY_PLAN });
+  const { has, isLoaded } = useAuth();
+  // While signing out, Clerk briefly has no session: not a reason to ask for
+  // a subscription.
+  const isSubscribed = !isLoaded || has({ plan: REPLAY_PLAN });
   const now = useNow(CLOCK_MS);
 
   return (

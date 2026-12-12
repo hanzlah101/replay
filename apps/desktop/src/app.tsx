@@ -15,15 +15,18 @@ export const App = () => {
   // signing out, leaving an organization or a subscription starting or
   // ending. Clerk emits on every resource update, so compare. `session`
   // includes one still waiting for an organization. Cached data belongs to
-  // the previous user or organization: drop it.
+  // the previous user or organization: drop it once the guards have run, so
+  // a screen that's being left doesn't blank out first.
   useEffect(() => {
     let current: string | undefined;
     return clerk.addListener(({ organization, session }) => {
       const next = `${session?.id ?? ""}/${organization?.id ?? ""}/${isSubscribed(clerk)}`;
       if (next !== current) {
         current = next;
-        queryClient.clear();
-        void router.invalidate();
+        void (async () => {
+          await router.invalidate();
+          queryClient.clear();
+        })();
       }
     });
   }, [clerk]);

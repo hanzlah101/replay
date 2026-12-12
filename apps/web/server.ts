@@ -1,0 +1,47 @@
+// Production server: serves the built client's static files and hands every
+// other request (pages, /api/rpc) to TanStack Start's fetch handler.
+// Run after `vite build`: `bun server.ts`.
+import path from "node:path";
+
+interface FetchHandler {
+  fetch: (request: Request) => Promise<Response>;
+}
+
+// Built by `vite build`, so it isn't there to type-check before then.
+const BUILT_SERVER = new URL("dist/server/server.js", import.meta.url).href;
+const built: unknown = await import(BUILT_SERVER);
+const isBuiltServer = (value: unknown): value is { default: FetchHandler } =>
+  typeof value === "object" && value !== null && "default" in value;
+if (!isBuiltServer(built)) {
+  throw new Error("dist/server/server.js has no handler: run `vite build`.");
+}
+const { default: handler } = built;
+
+const CLIENT_DIR = path.join(import.meta.dir, "dist", "client");
+const PORT = Number(Bun.env.PORT ?? 3001);
+
+/** The built file a request names, if any (never outside the client folder). */
+const staticFile = async (request: Request) => {
+  const { pathname } = new URL(request.url);
+  const file = path.normalize(
+    path.join(CLIENT_DIR, decodeURIComponent(pathname))
+  );
+  if (!file.startsWith(`${CLIENT_DIR}/`)) {
+    return null;
+  }
+  const blob = Bun.file(file);
+  return (await blob.exists()) ? blob : null;
+};
+
+Bun.serve({
+  fetch: async (request) => {
+    const file =
+      request.method === "GET" || request.method === "HEAD"
+        ? await staticFile(request)
+        : null;
+    return file ? new Response(file) : await handler.fetch(request);
+  },
+  port: PORT,
+});
+
+console.log(`Replay API listening on :${PORT}`);

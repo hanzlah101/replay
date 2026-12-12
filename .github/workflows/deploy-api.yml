@@ -1,0 +1,86 @@
+name: Deploy API
+
+# Builds the API image, pushes it to GHCR and runs it on the VM with
+# deploy/compose.yaml. The VM keeps its secrets in /opt/replay/.env.
+on:
+  push:
+    branches: [main]
+    paths:
+      - apps/web/**
+      - deploy/**
+      - bun.lock
+      - package.json
+      - .github/workflows/deploy-api.yml
+  workflow_dispatch:
+
+concurrency:
+  group: deploy-api
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+  packages: write
+
+env:
+  IMAGE: ghcr.io/${{ github.repository_owner }}/replay-web
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment:
+      name: production
+      url: https://${{ vars.API_HOST }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: docker/setup-buildx-action@v3
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: apps/web/Dockerfile
+          push: true
+          tags: ${{ env.IMAGE }}:${{ github.sha }},${{ env.IMAGE }}:latest
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+      - name: Set up SSH
+        env:
+          SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+          HOST: ${{ vars.DEPLOY_HOST }}
+        run: |
+          mkdir -p ~/.ssh
+          printf '%s\n' "$SSH_KEY" > ~/.ssh/deploy
+          chmod 600 ~/.ssh/deploy
+          ssh-keyscan -H "$HOST" >> ~/.ssh/known_hosts
+
+      - name: Deploy
+        env:
+          HOST: ${{ vars.DEPLOY_HOST }}
+          USER: ${{ vars.DEPLOY_USER }}
+          TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          ACTOR: ${{ github.actor }}
+          TAG: ${{ env.IMAGE }}:${{ github.sha }}
+        run: |
+          SSH="ssh -i $HOME/.ssh/deploy $USER@$HOST"
+          scp -i ~/.ssh/deploy deploy/compose.yaml deploy/Caddyfile "$USER@$HOST:/opt/replay/"
+          $SSH "sed -i 's|^IMAGE=.*|IMAGE=$TAG|' /opt/replay/.env"
+          # GHCR packages start private: log in with this run's token to pull, then log out.
+          echo "$TOKEN" | $SSH "docker login ghcr.io -u $ACTOR --password-stdin"
+          $SSH "cd /opt/replay && docker compose pull && docker compose up -d --remove-orphans; status=\$?; docker logout ghcr.io; docker image prune -f; exit \$status"
+
+      - name: Check the API answers
+        env:
+          API_HOST: ${{ vars.API_HOST }}
+        run: |
+          for attempt in $(seq 1 30); do
+            status=$(curl -s -o /dev/null -w '%{http_code}' -X POST "https://$API_HOST/api/rpc/meetings/list" -H 'content-type: application/json' -d '{}' || true)
+            # 401: up, and refusing a request without a session token.
+            if [ "$status" = "401" ]; then echo "API is up"; exit 0; fi
+            echo "attempt $attempt: $status"; sleep 5
+          done
+          exit 1
