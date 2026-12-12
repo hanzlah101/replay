@@ -1,7 +1,10 @@
+import { motion } from "motion/react";
 import type { ReactNode } from "react";
 
 import { PlusIcon } from "@/modules/landing/components/icons";
+import { RevealGroup, RevealItem } from "@/modules/landing/components/reveal";
 import { SITE_URL } from "@/modules/landing/landing.constants";
+import { reveal, stagger, VIEWPORT } from "@/modules/landing/lib/motion";
 
 const QUESTIONS: { answer: ReactNode; question: string }[] = [
   {
@@ -57,22 +60,37 @@ export const Faq = () => (
     className="mx-auto grid max-w-6xl gap-12 px-4 py-24 sm:px-8 sm:py-32 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:gap-20"
     id="faq"
   >
-    <h2
-      className="font-display-tight text-title font-bold text-balance"
-      id="faq-title"
+    <RevealGroup className="lg:sticky lg:top-28 lg:self-start">
+      <RevealItem>
+        <h2
+          className="font-display-tight text-title font-bold text-balance"
+          id="faq-title"
+        >
+          Questions, answered.
+        </h2>
+      </RevealItem>
+    </RevealGroup>
+    <motion.div
+      className="divide-line border-line divide-y border-y"
+      data-reveal
+      initial="hidden"
+      variants={stagger(0.06)}
+      viewport={VIEWPORT}
+      whileInView="shown"
     >
-      Questions, answered.
-    </h2>
-    <div className="divide-line border-line divide-y border-y">
       {QUESTIONS.map(({ answer, question }) => (
-        <details className="group" key={question}>
-          <summary className="text-fg flex cursor-pointer list-none items-center justify-between gap-6 py-5 text-lg font-medium [&::-webkit-details-marker]:hidden">
+        <motion.details className="group" key={question} variants={reveal}>
+          <summary className="text-fg hover:text-sky flex cursor-pointer list-none items-center justify-between gap-6 py-5 text-lg font-medium transition-colors duration-200 [&::-webkit-details-marker]:hidden">
             {question}
-            <PlusIcon className="text-muted-foreground size-5 shrink-0 transition-transform duration-300 ease-out group-open:rotate-45" />
+            <span className="ring-line group-open:bg-fg/6 grid size-8 shrink-0 place-items-center rounded-full ring-1 transition-colors duration-200 ring-inset">
+              <PlusIcon className="text-muted-foreground size-4 transition-transform duration-300 ease-out group-open:rotate-45 motion-reduce:transition-none" />
+            </span>
           </summary>
-          <div className="text-muted-foreground pb-6 text-pretty">{answer}</div>
-        </details>
+          <div className="text-muted-foreground max-w-prose pb-6 text-pretty">
+            {answer}
+          </div>
+        </motion.details>
       ))}
-    </div>
+    </motion.div>
   </section>
 );
