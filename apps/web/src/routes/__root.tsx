@@ -6,11 +6,13 @@ import {
   SITE_URL,
   TITLE,
 } from "@/modules/landing/landing.constants";
+import { THEME_SCRIPT } from "@/modules/landing/lib/theme";
 
 import appCss from "@/styles.css?url";
 
 const RootDocument = ({ children }: { children: ReactNode }) => (
-  <html lang="en">
+  // The head script adds `.dark` before React hydrates.
+  <html lang="en" suppressHydrationWarning>
     <head>
       <HeadContent />
     </head>
@@ -35,8 +37,17 @@ export const Route = createRootRoute({
       { content: "width=device-width, initial-scale=1", name: "viewport" },
       { title: TITLE },
       { content: DESCRIPTION, name: "description" },
-      { content: "#05070d", name: "theme-color" },
-      { content: "dark", name: "color-scheme" },
+      {
+        content: "#f6f7fb",
+        media: "(prefers-color-scheme: light)",
+        name: "theme-color",
+      },
+      {
+        content: "#05070d",
+        media: "(prefers-color-scheme: dark)",
+        name: "theme-color",
+      },
+      { content: "light dark", name: "color-scheme" },
       { content: "website", property: "og:type" },
       { content: "Replay", property: "og:site_name" },
       { content: SITE_URL, property: "og:url" },
@@ -55,6 +66,7 @@ export const Route = createRootRoute({
       { content: DESCRIPTION, name: "twitter:description" },
       { content: `${SITE_URL}/og.jpg`, name: "twitter:image" },
     ],
+    scripts: [{ children: THEME_SCRIPT }],
   }),
   shellComponent: RootDocument,
 });
