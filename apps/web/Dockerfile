@@ -2,7 +2,9 @@
 #   docker build -f apps/web/Dockerfile .
 FROM oven/bun:1.4.3 AS build
 WORKDIR /app
-COPY package.json bun.lock ./
+# .gitignore too: Tailwind skips what it lists, so the server build doesn't
+# scan the client build in dist/ and hash a different stylesheet.
+COPY package.json bun.lock .gitignore ./
 COPY patches patches
 COPY apps/web/package.json apps/web/
 COPY apps/desktop/package.json apps/desktop/
