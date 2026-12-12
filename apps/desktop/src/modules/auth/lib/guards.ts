@@ -6,16 +6,27 @@ interface GuardOptions {
   context: RouterContext;
 }
 
+// `auth.session` includes a pending session: signed in, but still waiting for
+// a task such as choosing an organization. `auth.isSignedIn` would not.
+
 /** `beforeLoad` for `(auth)`: signed-out only. */
 export const requireGuest = ({ context }: GuardOptions) => {
-  if (context.auth.isSignedIn) {
+  if (context.auth.session) {
     redirect({ replace: true, throw: true, to: "/" });
   }
 };
 
-/** `beforeLoad` for `(app)`: signed-in only. */
-export const requireUser = ({ context }: GuardOptions) => {
-  if (!context.auth.isSignedIn) {
+/** `beforeLoad` for `/create-organization`: any session, even one without an organization yet. */
+export const requireSession = ({ context }: GuardOptions) => {
+  if (!context.auth.session) {
     redirect({ replace: true, throw: true, to: "/sign-in" });
+  }
+};
+
+/** `beforeLoad` for `(app)`: signed in, with an active organization. */
+export const requireOrganization = ({ context }: GuardOptions) => {
+  requireSession({ context });
+  if (!context.auth.organization) {
+    redirect({ replace: true, throw: true, to: "/create-organization" });
   }
 };

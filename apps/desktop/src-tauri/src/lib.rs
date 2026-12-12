@@ -1,4 +1,5 @@
 mod oauth;
+mod permissions;
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
@@ -14,7 +15,14 @@ pub fn run() {
                 .build(),
         )
         .manage(oauth::OAuth::default())
-        .invoke_handler(tauri::generate_handler![oauth::sign_in_with_browser])
+        .invoke_handler(tauri::generate_handler![
+            oauth::sign_in_with_browser,
+            permissions::permissions,
+            permissions::request_microphone,
+            permissions::request_screen,
+            permissions::open_privacy_settings,
+            permissions::relaunch,
+        ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");
 }
