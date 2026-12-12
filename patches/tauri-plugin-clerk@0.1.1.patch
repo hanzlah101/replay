@@ -1,0 +1,33 @@
+diff --git a/dist-js/index.js b/dist-js/index.js
+index af96da2aee9d0ebdc19d4fc7a45e20d863c0819a..bef734db21c864bbc5ebb983a6f878198ab2dcaa 100644
+--- a/dist-js/index.js
++++ b/dist-js/index.js
+@@ -98,7 +98,27 @@ const runRealFetch = async (input, init) => {
+ 	const url = urlForRequestInput(input);
+ 	const shouldInjectHeaders = decodeURIComponent(url.pathname) === "/plugin:http|fetch";
+ 	let initToPass = init;
+-	if (shouldInjectHeaders && typeof init?.body === "string") {
++	// @tauri-apps/plugin-http >= 2.10 sends its client config in a `client-config`
++	// IPC header (URI-encoded JSON) and the request body as raw bytes. Without this
++	// branch the empty Origin is never injected, Rust adds the webview origin, and
++	// Clerk rejects requests that carry both Origin and Authorization.
++	const encodedClientConfig = shouldInjectHeaders && init?.headers instanceof Headers ? init.headers.get("client-config") : null;
++	if (encodedClientConfig) {
++		const clientConfig = JSON.parse(decodeURIComponent(encodedClientConfig));
++		const existingHeaders = getHeadersFromTauriFetchBody({ clientConfig });
++		const headers = [...existingHeaders, ["User-Agent", window.navigator.userAgent]];
++		if (existingHeaders.some((h) => h[0] === "x-no-origin")) headers.push(["Origin", ""]);
++		else headers.push(["Origin", window.location.origin]);
++		const ipcHeaders = new Headers(init.headers);
++		ipcHeaders.set("client-config", encodeURIComponent(JSON.stringify({
++			...clientConfig,
++			headers
++		})));
++		initToPass = {
++			...init,
++			headers: ipcHeaders
++		};
++	} else if (shouldInjectHeaders && typeof init?.body === "string") {
+ 		const body = parseTauriFetchBody(JSON.parse(init.body));
+ 		const existingHeaders = getHeadersFromTauriFetchBody(body);
+ 		if (existingHeaders) {

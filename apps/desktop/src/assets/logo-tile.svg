@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="100 100 824 824" fill="none">
+<defs>
+<clipPath id="rtclip"><rect x="100" y="100" width="824" height="824" rx="230"/></clipPath>
+<linearGradient id="rtbg" x1="230" y1="100" x2="794" y2="924" gradientUnits="userSpaceOnUse"><stop stop-color="#3478F5"/><stop offset=".5" stop-color="#1E59CD"/><stop offset="1" stop-color="#11358F"/></linearGradient>
+<radialGradient id="rtglow" cx="512" cy="512" r="380" gradientUnits="userSpaceOnUse"><stop stop-color="#79AEFF" stop-opacity=".5"/><stop offset="1" stop-color="#79AEFF" stop-opacity="0"/></radialGradient>
+<radialGradient id="rttl" cx="170" cy="110" r="540" gradientUnits="userSpaceOnUse"><stop stop-color="#9CC8FF" stop-opacity=".5"/><stop offset="1" stop-color="#9CC8FF" stop-opacity="0"/></radialGradient>
+<radialGradient id="rtbr" cx="910" cy="950" r="580" gradientUnits="userSpaceOnUse"><stop stop-color="#081E62" stop-opacity=".65"/><stop offset="1" stop-color="#081E62" stop-opacity="0"/></radialGradient>
+<linearGradient id="rtw" x1="0" y1="262.0" x2="0" y2="762.0" gradientUnits="userSpaceOnUse"><stop stop-color="#fff"/><stop offset="1" stop-color="#E1ECFF"/></linearGradient>
+<filter id="rtgs" x="0" y="0" width="1024" height="1024" filterUnits="userSpaceOnUse" color-interpolation-filters="sRGB"><feDropShadow dx="0" dy="20" stdDeviation="24" flood-color="#061650" flood-opacity=".5"/></filter>
+<linearGradient id="rtrim" x1="250" y1="100" x2="774" y2="924" gradientUnits="userSpaceOnUse"><stop stop-color="#fff" stop-opacity=".85"/><stop offset=".25" stop-color="#fff" stop-opacity=".2"/><stop offset=".75" stop-color="#fff" stop-opacity=".06"/><stop offset="1" stop-color="#fff" stop-opacity=".45"/></linearGradient>
+<linearGradient id="rtgloss" x1="512" y1="100" x2="512" y2="500" gradientUnits="userSpaceOnUse"><stop stop-color="#fff" stop-opacity=".12"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>
+</defs>
+<g clip-path="url(#rtclip)">
+<rect x="100" y="100" width="824" height="824" fill="url(#rtbg)"/>
+<rect x="100" y="100" width="824" height="824" fill="url(#rttl)"/>
+<rect x="100" y="100" width="824" height="824" fill="url(#rtbr)"/>
+<rect x="100" y="100" width="824" height="824" fill="url(#rtglow)"/>
+<circle cx="512" cy="512" r="330" stroke="#fff" stroke-opacity="0.14" stroke-width="3" fill="none"/><circle cx="512" cy="512" r="402" stroke="#fff" stroke-opacity="0.1" stroke-width="3" fill="none"/><circle cx="512" cy="512" r="476" stroke="#fff" stroke-opacity="0.065" stroke-width="2.5" fill="none"/><circle cx="512" cy="512" r="552" stroke="#fff" stroke-opacity="0.04" stroke-width="2" fill="none"/>
+<rect x="100" y="100" width="824" height="400" fill="url(#rtgloss)"/>
+</g>
+<g filter="url(#rtgs)"><rect x="249" y="422" width="70" height="180" rx="35" fill="url(#rtw)"/><rect x="363" y="337" width="70" height="350" rx="35" fill="url(#rtw)"/><rect x="477" y="262" width="70" height="500" rx="35" fill="url(#rtw)"/><rect x="591" y="357" width="70" height="310" rx="35" fill="url(#rtw)"/><rect x="705" y="437" width="70" height="150" rx="35" fill="url(#rtw)"/></g>
+<rect x="104" y="104" width="816" height="816" rx="226" stroke="url(#rtrim)" stroke-width="8" fill="none"/>
+<rect x="100.75" y="100.75" width="822.5" height="822.5" rx="230" stroke="#04113F" stroke-opacity=".5" stroke-width="1.5" fill="none"/>
+</svg>

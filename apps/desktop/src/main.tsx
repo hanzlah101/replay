@@ -3,7 +3,7 @@ import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 
 import { App } from "@/app";
-import { AuthProvider } from "@/components/auth-provider";
+import { AuthProvider } from "@/modules/auth/components/auth-provider";
 
 import "@/index.css";
 
@@ -17,6 +17,17 @@ document.documentElement.classList.toggle(
     (savedTheme !== "light" &&
       window.matchMedia("(prefers-color-scheme: dark)").matches)
 );
+
+// Dev only: the webview has no reload shortcut, so wire up Cmd+R.
+// Vite drops this block from production builds.
+if (import.meta.env.DEV) {
+  window.addEventListener("keydown", (event) => {
+    if (event.metaKey && event.key.toLowerCase() === "r") {
+      event.preventDefault();
+      location.reload();
+    }
+  });
+}
 
 const root = document.querySelector("#root");
 if (!root) {
