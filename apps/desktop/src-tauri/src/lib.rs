@@ -1,6 +1,16 @@
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     tauri::Builder::default()
+        // Clerk's requests go through Rust: webview cookies don't work on the
+        // tauri:// origin. The store keeps the session across restarts.
+        .plugin(tauri_plugin_http::init())
+        .plugin(tauri_plugin_store::Builder::new().build())
+        .plugin(
+            tauri_plugin_clerk::ClerkPluginBuilder::new()
+                .publishable_key(env!("CLERK_PUBLISHABLE_KEY"))
+                .with_tauri_store()
+                .build(),
+        )
         .run(tauri::generate_context!())
         .expect("error while running tauri application");
 }

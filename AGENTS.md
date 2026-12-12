@@ -20,9 +20,8 @@ Target users: engineers, PMs and analysts in standups, planning and client calls
 
 ## Principles (hard constraints)
 
-- **Private:** audio, transcripts and notes never leave the device. The only network call is approved ticket content sent to Jira.
+- **Private:** audio, transcripts and notes never leave the device. Network calls are limited to Clerk (sign-in) and approved ticket content sent to Jira.
 - **On-device AI only:** speech-to-text, LLM and text-to-speech run locally on open models. No paid AI API, ever ($0 AI cost).
-- **Offline:** capture, transcription, notes and video work with networking disabled.
 - **Agentic but supervised:** the agent verifies evidence, rejects hallucinated items, retries invalid output, deduplicates, and waits for human approval before acting.
 - **Consent:** show a recording indicator and a consent banner; offer a consent message to paste into the meeting chat; allow deleting raw audio/video after processing.
 - **Resilient pipeline:** each stage caches its output, so a failed stage can be retried without redoing earlier stages.
@@ -30,7 +29,7 @@ Target users: engineers, PMs and analysts in standups, planning and client calls
 
 ## Non-goals (MVP)
 
-Cloud sync, accounts, multi-device, meeting bots, trained speaker diarization, AI-generated video, mobile apps.
+Cloud sync, multi-device, meeting bots, trained speaker diarization, AI-generated video, mobile apps.
 
 ## Rough pipeline
 
@@ -39,6 +38,7 @@ Capture (mic + meeting audio/video, separate streams) → live local transcripti
 ## Tech direction (not final)
 
 - Shell: Tauri v2 desktop app (Rust core + React webview). This replaces the original "browser tab + localhost Python server" idea; native capture is now in reach.
+- Auth: Clerk, through `tauri-plugin-clerk` (see the Auth section).
 - Candidate building blocks: whisper.cpp / faster-whisper (STT), Silero VAD, Ollama with a 4–8B Gemma/Qwen-class model (LLM), Kokoro (TTS), FFmpeg (video), SQLite (storage), Jira Cloud REST API (tickets).
 - How these are hosted (Rust crates, sidecar binaries, or a local Python service) is still open. Decide per milestone and record the decision here.
 
@@ -77,6 +77,17 @@ Commands (run from the repo root):
 - Keep Tauri capabilities least-privilege: add only the permissions a feature needs.
 - Never log or commit secrets (for example the Jira API token).
 - Keep it simple: no speculative abstractions, no scaffolding for later milestones.
+
+## Auth
+
+Clerk handles sign-in. All paths below are in `apps/desktop`.
+
+- **Why the plugin:** the packaged app runs on the `tauri://` origin, where webview cookies don't work. `tauri-plugin-clerk` (community, 0.1.x) sends Clerk's requests through Rust (`tauri-plugin-http`) using Clerk's Native API, and keeps the session in `tauri-plugin-store` across restarts. Native API must stay enabled for the Clerk app (Dashboard → Native applications).
+- **Provider:** `src/components/auth-provider.tsx` loads Clerk once with `initClerk({ telemetry: false })` and wraps the app in `ClerkProvider` (shadcn theme from `@clerk/ui`). It shows a spinner while loading and an error if Clerk can't connect. Use `@clerk/react` hooks and components (`useAuth`, `useUser`, `<Show>`) anywhere below it. Header controls live in `src/components/auth-controls.tsx`.
+- **Keys:** `.env.local` (git-ignored, written by `bunx clerk@latest init` / `env pull`) holds `VITE_CLERK_PUBLISHABLE_KEY` and `CLERK_SECRET_KEY`. `src-tauri/build.rs` embeds only the publishable key at compile time. Never ship or expose `CLERK_SECRET_KEY` in the app.
+- **Network allowlist:** the CSP in `tauri.conf.json` and the `http:default` scope in `capabilities/default.json` allow only Clerk's development host (`*.clerk.accounts.dev`). For production, add the production Clerk host to both.
+- **Limits:** social sign-in (OAuth) and magic links don't work in the plugin's built-in sign-in UI. Use email code and password, or build a custom flow.
+- **Clerk app:** `app_3NLlPEbGE1ue8qJgPDMmQbHrdnY` (development instance only so far).
 
 ## UI
 
