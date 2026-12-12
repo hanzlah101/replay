@@ -40,7 +40,7 @@ Capture (mic + meeting audio/video, separate streams) → live local transcripti
 
 - Shell: Tauri v2 desktop app (Rust core + React webview). This replaces the original "browser tab + localhost Python server" idea; native capture is now in reach.
 - Auth: Clerk, through `tauri-plugin-clerk` (see the Auth section).
-- Server: `apps/web`, a TanStack Start app that serves the landing page (empty for now) and the API (oRPC at `/api/rpc`). It stores organization data in Postgres through Drizzle. See the Server section.
+- Server: `apps/web`, a TanStack Start app that serves the landing page, the install script and the API (oRPC at `/api/rpc`). It stores organization data in Postgres through Drizzle. See the Server section.
 - Candidate building blocks: whisper.cpp / faster-whisper (STT), Silero VAD, Ollama with a 4–8B Gemma/Qwen-class model (LLM), Kokoro (TTS), FFmpeg (video), SQLite (storage), Jira Cloud REST API (tickets).
 - How these are hosted (Rust crates, sidecar binaries, or a local Python service) is still open. Decide per milestone and record the decision here.
 - Recording (decided): ScreenCaptureKit through the `screencapturekit` crate, mixed and encoded to AAC with macOS's `afconvert`. See the Recording section.
@@ -69,7 +69,10 @@ apps/desktop/          Tauri v2 + React 19 + Vite + TypeScript
   src-tauri/           Rust core
 apps/web/              TanStack Start: landing page and API (port 3001)
   drizzle/             SQL migrations from drizzle-kit, committed
-  src/routes/          index (landing), api/rpc.$.ts (oRPC handler)
+  src/routes/          index (landing), install[.]sh.ts and download.ts (install), api/rpc.$.ts (oRPC handler)
+  src/modules/landing/ the landing page: pages/, components/ (one per section), lib/demo-meeting.ts (the sample meeting, with tests), landing.constants.ts
+  src/install/         install.sh, served at /install.sh
+  public/              logo.svg (favicon), favicon.ico, apple-touch-icon.png, og.jpg (share card), images/ (WebP artwork)
   src/server/          server only: env, db (client, schema), orpc.ts (protectedOS, clerk), router.ts (AppRouter), storage.ts (R2), modules/<name>/{<name>.schemas.ts, <name>.router.ts}; meetings also has meetings.summary.ts (Gemini)
 ```
 
@@ -177,6 +180,16 @@ Clerk handles sign-in. All paths below are in `apps/desktop`.
 - **Limits:** magic links don't work.
 - **Clerk app:** `app_3NLlPEbGE1ue8qJgPDMmQbHrdnY` (development instance only so far).
 
+## Landing page
+
+All paths below are in `apps/web`.
+
+- **Install:** the page offers one way in, `curl -fsSL <site>/install.sh | sh`, never a disk image link. `src/install/install.sh` checks for macOS 15+ on Apple silicon, downloads `/download` (which redirects to the latest GitHub Release's `_aarch64.dmg`, or the releases page if there is none), mounts it, copies `Replay.app` to /Applications and opens it. curl doesn't mark the download, so Gatekeeper doesn't block it. Releases are published on GitHub by hand.
+- **Site URL:** `VITE_SITE_URL` (default `http://localhost:3001`) fills the install command, the script and the share card's absolute URLs. Set it in production.
+- **Look:** dark only. Tokens and utilities live in `src/styles.css` (Tailwind v4); Bricolage Grotesque for headings, Inter for text, as in the desktop app. Buttons are the desktop app's (`src/components/ui/button.tsx`, its `default`, `outline` and `ghost` variants with the app's dark-theme tokens and skeuo shadows); links take its look through `buttonVariants`. Panels (`surface`) are the desktop Card's dark look. The shadcn lint rules apply: dynamic values go through CSS custom properties (`h-(--peak)`), not inline styles.
+- **Sections:** hero with the install command and a working miniature of a meeting page (play, seek, topics, notes tabs), a scroll-drawn "how it works" (`signal-paths.tsx`, motion `useScroll` + `pathLength`; static under reduced motion), features, privacy (what leaves the Mac), pricing ($20 a month per organization, everyone included, as in Billing; `PRICE_PER_MONTH`), FAQ, closing install. Copy must describe only what ships; future features stay in the FAQ's "What's coming next?".
+- **Artwork:** generated images converted to WebP with `cwebp`, with a 1200px variant each for small screens. The share card is `og.jpg` (1200×630).
+
 ## Server
 
 All paths below are in `apps/web`.
@@ -196,10 +209,10 @@ All paths below are in `apps/web`.
 
 - **Versions:** semver, one number for the whole repo, in `apps/*/package.json`, `src-tauri/Cargo.toml` and `src-tauri/tauri.conf.json` together. Release by tagging `main` with `v<version>` (first: `v0.1.0`); the release workflow fails if the tag and `tauri.conf.json` differ.
 - **CI** (`ci.yml`, every PR and push to main): `bun check`, `bun typecheck`, both apps' `bun test`, and `cargo fmt --check` / `cargo clippy -D warnings` on macOS.
-- **API** (`deploy-api.yml`, on push to main touching the web app, `deploy/` or the lockfile, or by hand): builds `apps/web/Dockerfile` (Bun; `vite build`, then `server.ts` serves `dist/client` and hands the rest to Start's fetch handler), pushes `ghcr.io/hanzlah101/replay-web:<sha>`, copies `deploy/` to the VM, sets `IMAGE` in its `.env`, and runs `docker compose pull && up -d`. The `migrate` service (`scripts/migrate.ts`, drizzle-orm's migrator, since drizzle-kit is a dev dependency) applies new migrations before the API starts. The job then waits for a 401 from `https://$API_HOST/api/rpc`.
+- **API** (`deploy-api.yml`, on push to main touching the web app, `deploy/` or the lockfile, or by hand): builds `apps/web/Dockerfile` (Bun; `vite build`, then `server.ts` serves `dist/client` and hands the rest to Start's fetch handler), with `VITE_SITE_URL=https://$API_HOST` as a build argument (Vite bakes it in), pushes `ghcr.io/hanzlah101/replay-web:<sha>`, copies `deploy/` to the VM, sets `IMAGE` in its `.env`, and runs `docker compose pull && up -d`. The `migrate` service (`scripts/migrate.ts`, drizzle-orm's migrator, since drizzle-kit is a dev dependency) applies new migrations before the API starts. The job then waits for a 401 from `https://$API_HOST/api/rpc`.
 - **VM:** Compute Engine `replay-api` (e2-small, Debian 12, `us-central1-a`) in GCP project `gdp-event-juxhfl`, static IP `34.10.169.211`, firewall rules `replay-allow-http(s)`. No domain yet: Caddy gets a Let's Encrypt certificate for `34-10-169-211.sslip.io`. Secrets live only in `/opt/replay/.env` (mode 600, user `deploy`): the variables in `apps/web/.env.example` except `DATABASE_URL` (compose builds it), plus `API_HOST`, `IMAGE` and `POSTGRES_PASSWORD`. Postgres data is the `postgres` Docker volume. SSH: `ssh -i ~/.ssh/replay-deploy deploy@34.10.169.211`.
 - **GitHub settings:** variables `API_HOST`, `DEPLOY_HOST`, `DEPLOY_USER`, `VITE_CLERK_PUBLISHABLE_KEY`; secret `DEPLOY_SSH_KEY`.
-- **Desktop** (`release-desktop.yml`, on a `v*` tag): builds the Apple Silicon app with `tauri-action` on macOS, with `VITE_API_URL=https://$API_HOST`, and publishes a prerelease. Builds are ad-hoc signed (`signingIdentity: "-"`), not notarized: first launch needs System Settings → Privacy & Security → Open Anyway. The API host must also be in the `http:default` scope (`capabilities/default.json`).
+- **Desktop** (`release-desktop.yml`, on a `v*` tag): builds the Apple Silicon app with `tauri-action` on macOS, with `VITE_API_URL=https://$API_HOST`, and publishes a release (not a prerelease: the site's `/download` reads GitHub's latest release, which skips prereleases). Builds are ad-hoc signed (`signingIdentity: "-"`), not notarized: first launch needs System Settings → Privacy & Security → Open Anyway. The API host must also be in the `http:default` scope (`capabilities/default.json`).
 - **v0 limits:** Clerk's development instance (and its test Billing gateway); production shares the R2 bucket with development (keys are per organization and meeting, so they don't collide).
 
 ## UI

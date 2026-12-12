@@ -1,0 +1,78 @@
+import type { ReactNode } from "react";
+
+import { PlusIcon } from "@/modules/landing/components/icons";
+import { SITE_URL } from "@/modules/landing/landing.constants";
+
+const QUESTIONS: { answer: ReactNode; question: string }[] = [
+  {
+    answer: (
+      <>
+        The command downloads the latest release from GitHub, puts Replay in
+        Applications and opens it. There&apos;s no disk image to drag, and macOS
+        doesn&apos;t stop it with a warning about downloaded apps. Run the same
+        command again to update. You can{" "}
+        <a
+          className="text-fg decoration-line-strong hover:decoration-fg underline underline-offset-4"
+          href={`${SITE_URL}/install.sh`}
+          rel="noreferrer"
+          target="_blank"
+        >
+          read the script
+        </a>{" "}
+        before you run it.
+      </>
+    ),
+    question: "Why a Terminal command instead of a download?",
+  },
+  {
+    answer:
+      "macOS 15 Sequoia or later, on a Mac with Apple silicon (M1 or newer). It's built for 16 GB of memory.",
+    question: "Which Macs does it run on?",
+  },
+  {
+    answer:
+      "Replay asks for your microphone and for screen and system audio recording, which is how it hears the meeting. Then it downloads its speech model once (874 MB). After that you sign in, and create or join your organization.",
+    question: "What happens the first time I open it?",
+  },
+  {
+    answer:
+      "No. Only the host records, from their own Mac, in any call app. The people they add open the meeting in Replay with their own account in the same organization.",
+    question: "Does everyone in the call need Replay?",
+  },
+  {
+    answer:
+      "Only its members: the host and the people they added. Nobody else in your organization can find it, and there are no public links.",
+    question: "Who can see a meeting?",
+  },
+  {
+    answer:
+      "A live transcript on your Mac with you and them labelled, your typed notes expanded with what was said, a 60–90 second recap video cut from the real recording, and Jira tickets that are sent only after you approve them.",
+    question: "What's coming next?",
+  },
+];
+
+export const Faq = () => (
+  <section
+    aria-labelledby="faq-title"
+    className="mx-auto grid max-w-6xl gap-12 px-4 py-24 sm:px-8 sm:py-32 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:gap-20"
+    id="faq"
+  >
+    <h2
+      className="font-display-tight text-title font-bold text-balance"
+      id="faq-title"
+    >
+      Questions, answered.
+    </h2>
+    <div className="divide-line border-line divide-y border-y">
+      {QUESTIONS.map(({ answer, question }) => (
+        <details className="group" key={question}>
+          <summary className="text-fg flex cursor-pointer list-none items-center justify-between gap-6 py-5 text-lg font-medium [&::-webkit-details-marker]:hidden">
+            {question}
+            <PlusIcon className="text-muted-foreground size-5 shrink-0 transition-transform duration-300 ease-out group-open:rotate-45" />
+          </summary>
+          <div className="text-muted-foreground pb-6 text-pretty">{answer}</div>
+        </details>
+      ))}
+    </div>
+  </section>
+);

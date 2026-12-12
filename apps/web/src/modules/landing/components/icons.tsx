@@ -1,0 +1,59 @@
+import type { SVGProps } from "react";
+
+// The handful of line icons the page uses, drawn on a 24px grid.
+const Icon = (props: SVGProps<SVGSVGElement>) => (
+  <svg
+    aria-hidden
+    fill="none"
+    stroke="currentColor"
+    strokeLinecap="round"
+    strokeLinejoin="round"
+    strokeWidth={1.75}
+    viewBox="0 0 24 24"
+    {...props}
+  />
+);
+
+export const CopyIcon = (props: SVGProps<SVGSVGElement>) => (
+  <Icon {...props}>
+    <rect height="12" rx="2.5" width="12" x="8" y="8" />
+    <path d="M16 8V6.5A2.5 2.5 0 0 0 13.5 4h-7A2.5 2.5 0 0 0 4 6.5v7A2.5 2.5 0 0 0 6.5 16H8" />
+  </Icon>
+);
+
+export const CheckIcon = (props: SVGProps<SVGSVGElement>) => (
+  <Icon {...props}>
+    <path d="m5 12.5 4.5 4.5L19 7.5" />
+  </Icon>
+);
+
+export const PlayIcon = (props: SVGProps<SVGSVGElement>) => (
+  <svg aria-hidden fill="currentColor" viewBox="0 0 24 24" {...props}>
+    <path d="M8 5.6v12.8a1 1 0 0 0 1.5.86l10.4-6.4a1 1 0 0 0 0-1.72L9.5 4.74A1 1 0 0 0 8 5.6Z" />
+  </svg>
+);
+
+export const PauseIcon = (props: SVGProps<SVGSVGElement>) => (
+  <svg aria-hidden fill="currentColor" viewBox="0 0 24 24" {...props}>
+    <rect height="14" rx="1.5" width="4" x="6.5" y="5" />
+    <rect height="14" rx="1.5" width="4" x="13.5" y="5" />
+  </svg>
+);
+
+export const GitHubIcon = (props: SVGProps<SVGSVGElement>) => (
+  <svg aria-hidden fill="currentColor" viewBox="0 0 24 24" {...props}>
+    <path d="M12 2a10 10 0 0 0-3.16 19.49c.5.09.68-.22.68-.48v-1.7c-2.78.6-3.37-1.34-3.37-1.34-.45-1.16-1.11-1.47-1.11-1.47-.9-.62.07-.6.07-.6 1 .07 1.53 1.03 1.53 1.03.9 1.52 2.34 1.08 2.91.83.09-.65.35-1.09.63-1.34-2.22-.25-4.55-1.11-4.55-4.94 0-1.09.39-1.98 1.03-2.68-.1-.25-.45-1.27.1-2.64 0 0 .84-.27 2.75 1.02a9.58 9.58 0 0 1 5 0c1.91-1.3 2.75-1.02 2.75-1.02.55 1.37.2 2.39.1 2.64.64.7 1.03 1.59 1.03 2.68 0 3.84-2.34 4.68-4.57 4.93.36.31.68.92.68 1.85v2.74c0 .27.18.58.69.48A10 10 0 0 0 12 2Z" />
+  </svg>
+);
+
+export const ArrowDownIcon = (props: SVGProps<SVGSVGElement>) => (
+  <Icon {...props}>
+    <path d="M12 5v14m0 0 6-6m-6 6-6-6" />
+  </Icon>
+);
+
+export const PlusIcon = (props: SVGProps<SVGSVGElement>) => (
+  <Icon {...props}>
+    <path d="M12 5v14M5 12h14" />
+  </Icon>
+);
