@@ -24,3 +24,6 @@ dist-ssr
 
 # TanStack Start / Router caches
 .tanstack
+
+# Coding agents' local state and worktrees
+.claude/
