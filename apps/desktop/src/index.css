@@ -105,6 +105,14 @@
      themes, so `.dark` keeps these values. */
   --scrim: oklch(0.13 0.03 262);
   --scrim-foreground: oklch(0.985 0 0);
+  /* Third-party marks on the social sign-in buttons: each brand fixes its
+     colors, so `.dark` keeps these values. */
+  --brand-google-blue: #4285f4;
+  --brand-google-green: #34a853;
+  --brand-google-yellow: #fbbc05;
+  --brand-google-red: #ea4335;
+  --brand-linkedin: #0a66c2;
+  --brand-linkedin-foreground: #fff;
   /* Brand: one blue primary in both themes; secondary/accent are soft tints of it. */
   --background: oklch(1 0 0);
   --foreground: oklch(0.145 0 0);

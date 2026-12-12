@@ -6,6 +6,7 @@ import { z } from "zod";
 
 import { AuthHeading } from "@/components/auth-heading";
 import { useAppForm } from "@/components/form";
+import { SocialSignIn } from "@/components/social-sign-in";
 import { Button } from "@/components/ui/button";
 import { FieldGroup } from "@/components/ui/field";
 import {
@@ -55,6 +56,7 @@ const DetailsStep = () => {
       <AuthHeading title="Create your account">
         Notes, recaps and tickets from every meeting, made on your Mac.
       </AuthHeading>
+      <SocialSignIn />
       <form.AppForm>
         <form.Form>
           <FieldGroup>

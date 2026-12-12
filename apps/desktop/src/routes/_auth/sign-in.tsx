@@ -6,6 +6,7 @@ import { z } from "zod";
 
 import { AuthHeading } from "@/components/auth-heading";
 import { useAppForm } from "@/components/form";
+import { SocialSignIn } from "@/components/social-sign-in";
 import { Button } from "@/components/ui/button";
 import { FieldGroup } from "@/components/ui/field";
 import {
@@ -58,6 +59,7 @@ const PasswordStep = () => {
       <AuthHeading title="Sign in to Replay">
         Welcome back. Your notes, recaps and tickets are right where you left
         them.
+        <SocialSignIn />
       </AuthHeading>
       <form.AppForm>
         <form.Form>

@@ -1,10 +1,12 @@
 import { isClerkAPIResponseError } from "@clerk/react/errors";
 import type {
   ClerkAPIError,
+  LoadedClerk,
   SetActiveNavigate,
   SignInFutureResource,
 } from "@clerk/shared/types";
 import type { UseNavigateResult } from "@tanstack/react-router";
+import { invoke } from "@tauri-apps/api/core";
 import { z } from "zod";
 
 /** Form-level and per-field errors, in the shape TanStack Form validators return. */
@@ -122,6 +124,71 @@ const verifySecondFactor = async (
   };
 };
 
+/**
+ * Where Clerk sends the browser after a social sign-in. The Rust side listens
+ * there (`src-tauri/src/oauth.rs`); keep the two in sync. A production Clerk
+ * instance must allowlist it (Dashboard → Native applications).
+ */
+const OAUTH_CALLBACK_URL = "http://127.0.0.1:1422/oauth-callback";
+
+/** The social providers enabled on the Clerk instance. */
+type SocialStrategy = "oauth_github" | "oauth_google" | "oauth_linkedin_oidc";
+
+/**
+ * Social sign-in for new and returning users. The provider's page can't load
+ * in the webview, so it opens in the system browser (Clerk's native OAuth
+ * flow): Rust waits for the browser to come back, and the nonce it brings lets
+ * this client pick up the result. A first-time user's sign-in becomes a
+ * sign-up. Resolves to the new session's ID, or `undefined` when a newer
+ * attempt replaced this one.
+ */
+const signInWithBrowser = async (
+  clerk: LoadedClerk,
+  strategy: SocialStrategy
+): Promise<string | undefined> => {
+  const attempt = await clerk.client.signIn.create({
+    redirectUrl: OAUTH_CALLBACK_URL,
+    strategy,
+  });
+  const url = attempt.firstFactorVerification.externalVerificationRedirectURL;
+  if (url === null) {
+    throw new Error(fallbackMessage);
+  }
+
+  let query: string;
+  try {
+    query = await invoke<string>("sign_in_with_browser", { url: url.href });
+  } catch (error) {
+    if (error === "replaced") {
+      return undefined;
+    }
+    throw new Error(String(error), { cause: error });
+  }
+
+  const signIn = await attempt.reload({
+    rotatingTokenNonce:
+      new URLSearchParams(query).get("rotating_token_nonce") ?? undefined,
+  });
+  const verification = signIn.firstFactorVerification;
+  if (signIn.createdSessionId !== null) {
+    return signIn.createdSessionId;
+  }
+  if (verification.status === "transferable") {
+    const signUp = await clerk.client.signUp.create({ transfer: true });
+    if (signUp.createdSessionId !== null) {
+      return signUp.createdSessionId;
+    }
+    throw new Error(
+      "Clerk needs more details to create this account. Sign up with email instead."
+    );
+  }
+  throw new Error(
+    verification.error?.longMessage ??
+      verification.error?.message ??
+      "Sign-in didn't finish. Please try again."
+  );
+};
+
 export {
   codeSchema,
   emailSchema,
@@ -131,6 +198,7 @@ export {
   newPasswordSchema,
   secondFactorOf,
   sendSecondFactorCode,
+  signInWithBrowser,
   verifySecondFactor,
 };
-export type { FormErrors };
+export type { FormErrors, SocialStrategy };
