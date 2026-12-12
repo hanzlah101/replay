@@ -21,3 +21,6 @@ dist-ssr
 .idea
 .DS_Store
 *.sw?
+
+# TanStack Start / Router caches
+.tanstack

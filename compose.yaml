@@ -1,0 +1,25 @@
+# Local services for development: `docker compose up -d`.
+# `bun dev` starts them through the api app's dev script.
+name: replay
+
+services:
+  postgres:
+    image: postgres:18.2-alpine3.23
+    environment:
+      POSTGRES_USER: replay
+      POSTGRES_PASSWORD: replay
+      POSTGRES_DB: replay
+    ports:
+      # 5433 on the host, so it doesn't clash with another local Postgres.
+      - "127.0.0.1:5433:5432"
+    volumes:
+      # Postgres 18 images keep their data in a versioned folder under this path.
+      - postgres:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U replay -d replay"]
+      interval: 2s
+      timeout: 5s
+      retries: 15
+
+volumes:
+  postgres:
