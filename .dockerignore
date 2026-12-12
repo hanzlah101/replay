@@ -1,0 +1,11 @@
+**/node_modules
+**/dist
+**/.env
+**/.env.*
+!**/.env.example
+**/*.local
+.git
+.claude
+.tanstack
+apps/desktop/src-tauri/target
+apps/desktop/src-tauri/gen

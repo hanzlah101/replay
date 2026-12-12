@@ -3,9 +3,8 @@ import { shadcn } from "@clerk/ui/themes";
 import { Suspense, use } from "react";
 import type { ReactNode } from "react";
 
-import { clerkPromise } from "@/modules/auth/lib/clerk";
+import { CLERK_ROUTING, clerkPromise } from "@/modules/auth/lib/clerk";
 import { Splash } from "@/modules/common/components/splash";
-import { router } from "@/router";
 
 const LoadedClerkProvider = ({ children }: { children: ReactNode }) => {
   const { clerk, error } = use(clerkPromise);
@@ -32,16 +31,7 @@ const LoadedClerkProvider = ({ children }: { children: ReactNode }) => {
       Clerk={clerk}
       publishableKey={clerk.publishableKey}
       appearance={{ theme: shadcn }}
-      signInUrl="/sign-in"
-      signUpUrl="/sign-up"
-      afterSignOutUrl="/sign-in"
-      taskUrls={{ "choose-organization": "/create-organization" }}
-      routerPush={async (to) => {
-        await router.navigate({ href: to });
-      }}
-      routerReplace={async (to) => {
-        await router.navigate({ href: to, replace: true });
-      }}
+      {...CLERK_ROUTING}
     >
       {children}
     </ClerkProvider>
