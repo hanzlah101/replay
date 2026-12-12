@@ -231,11 +231,20 @@
     transition: none !important;
   }
 
-  /* The theme toggle's view transition: a circle wipe from the button. */
+  /*
+   * The theme toggle's view transition: the new theme grows from the button
+   * as a circle with a feathered edge (lib/theme.ts animates its size and
+   * position). Solid to 60% of the radius, fading to clear at the rim.
+   */
   ::view-transition-old(root),
   ::view-transition-new(root) {
     animation: none;
     mix-blend-mode: normal;
+  }
+
+  ::view-transition-new(root) {
+    mask-image: radial-gradient(closest-side, #000 60%, transparent);
+    mask-repeat: no-repeat;
   }
 
   /* FAQ answers open and close their height where the browser supports it. */

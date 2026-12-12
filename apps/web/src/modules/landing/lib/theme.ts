@@ -1,7 +1,11 @@
 // The site follows the system's appearance until the visitor picks one with
 // the header's toggle; the choice is saved in localStorage.
 const STORAGE_KEY = "theme";
-const WIPE_MS = 550;
+const REVEAL_MS = 900;
+// Gentle start, long settle: the wipe reads as a soft bloom, not a snap.
+const REVEAL_EASING = "cubic-bezier(0.45, 0, 0.2, 1)";
+// The mask in styles.css is solid to this share of its radius.
+const MASK_SOLID = 0.6;
 
 // Runs in <head> before first paint, so the page never flashes the other
 // theme. It also keeps following the system while nothing is saved.
@@ -22,8 +26,8 @@ const save = (isDark: boolean) => {
   }
 };
 
-// Flips the theme. Where view transitions exist, the new theme wipes in as a
-// circle growing from the point the visitor clicked.
+// Flips the theme. Where view transitions exist, the new theme blooms in as a
+// soft-edged circle from the point the visitor clicked, coming into focus.
 export const toggleTheme = async (origin: { x: number; y: number }) => {
   const root = document.documentElement;
   const isDark = !root.classList.contains("dark");
@@ -46,20 +50,26 @@ export const toggleTheme = async (origin: { x: number; y: number }) => {
   const transition = document.startViewTransition(apply);
   try {
     await transition.ready;
-    const radius = Math.hypot(
+    // The circle's solid part must reach the farthest corner by the end.
+    const corner = Math.hypot(
       Math.max(origin.x, innerWidth - origin.x),
       Math.max(origin.y, innerHeight - origin.y)
     );
+    const size = (2 * corner) / MASK_SOLID;
+    const at = (diameter: number) =>
+      `${origin.x - diameter / 2}px ${origin.y - diameter / 2}px`;
     root.animate(
       {
-        clipPath: [
-          `circle(0px at ${origin.x}px ${origin.y}px)`,
-          `circle(${radius}px at ${origin.x}px ${origin.y}px)`,
-        ],
+        filter: ["blur(12px)", "blur(0)"],
+        maskPosition: [at(0), at(size)],
+        maskSize: ["0px 0px", `${size}px ${size}px`],
       },
       {
-        duration: WIPE_MS,
-        easing: "cubic-bezier(0.23, 1, 0.32, 1)",
+        duration: REVEAL_MS,
+        easing: REVEAL_EASING,
+        // Hold the last frame until the transition ends, so the mask's
+        // default full-size circle never shows clear corners.
+        fill: "both",
         pseudoElement: "::view-transition-new(root)",
       }
     );
