@@ -3,22 +3,23 @@ import { RouterProvider } from "@tanstack/react-router";
 import { getCurrentWindow } from "@tauri-apps/api/window";
 import { useEffect } from "react";
 
+import { isSubscribed } from "@/modules/auth/lib/guards";
 import { queryClient } from "@/modules/common/lib/query-client";
 import { router } from "@/router";
 
 export const App = () => {
   const clerk = useClerk();
 
-  // Route guards read the session and its organization live; rerun them when
-  // either changes outside a navigation, such as signing out, a session
-  // expiring or leaving an organization. Clerk emits on every resource
-  // update, so compare IDs. `session` includes one still waiting for an
-  // organization. Cached data belongs to the previous user or organization:
-  // drop it.
+  // Route guards read the session, its organization and the organization's
+  // plan live; rerun them when any changes outside a navigation, such as
+  // signing out, leaving an organization or a subscription starting or
+  // ending. Clerk emits on every resource update, so compare. `session`
+  // includes one still waiting for an organization. Cached data belongs to
+  // the previous user or organization: drop it.
   useEffect(() => {
     let current: string | undefined;
     return clerk.addListener(({ organization, session }) => {
-      const next = `${session?.id ?? ""}/${organization?.id ?? ""}`;
+      const next = `${session?.id ?? ""}/${organization?.id ?? ""}/${isSubscribed(clerk)}`;
       if (next !== current) {
         current = next;
         queryClient.clear();

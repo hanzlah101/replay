@@ -1,4 +1,4 @@
-import { createORPCClient } from "@orpc/client";
+import { createORPCClient, ORPCError } from "@orpc/client";
 import { RPCLink } from "@orpc/client/fetch";
 import type { RouterClient } from "@orpc/server";
 import { createTanstackQueryUtils } from "@orpc/tanstack-query";
@@ -22,6 +22,22 @@ const link = new RPCLink({
       ? { authorization: `Bearer ${token}` }
       : {};
   },
+  interceptors: [
+    // The organization's subscription ended (or lapsed) since the session
+    // token was issued: reload the session, so its claims say so and the
+    // app shows the subscribe dialog.
+    async (options) => {
+      try {
+        return await options.next();
+      } catch (error) {
+        if (error instanceof ORPCError && error.code === "PAYMENT_REQUIRED") {
+          const { clerk } = await clerkPromise;
+          await clerk?.session?.reload();
+        }
+        throw error;
+      }
+    },
+  ],
   url: `${API_URL}/api/rpc`,
 });
 
