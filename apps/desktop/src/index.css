@@ -196,3 +196,23 @@
     @apply font-heading;
   }
 }
+
+/* Auth panel: React <ViewTransition update="auth-art"> in routes/_auth.tsx.
+   A plain cross-fade: opacity only, so it stays smooth on large snapshots. */
+::view-transition-group(.auth-art) {
+  animation-duration: 450ms;
+  animation-timing-function: ease-in-out;
+}
+::view-transition-old(.auth-art),
+::view-transition-new(.auth-art) {
+  animation-duration: 450ms;
+  animation-timing-function: ease-in-out;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation: none !important;
+  }
+}

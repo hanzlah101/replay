@@ -4,41 +4,62 @@ import { Suspense, use } from "react";
 import type { ReactNode } from "react";
 import { initClerk } from "tauri-plugin-clerk";
 
-import { Spinner } from "@/components/ui/spinner";
+import logoTile from "@/assets/logo-tile.svg";
+import { router } from "@/router";
 
 // Load Clerk once, outside React. `tauri-plugin-clerk` routes its requests
 // through Rust, because webview cookies don't work on the tauri:// origin.
 const loadClerk = async () => {
   try {
-    return await initClerk({ telemetry: false });
+    return { clerk: await initClerk({ telemetry: false }) };
   } catch (error) {
     console.error("Clerk failed to load.", error);
-    return null;
+    return { error: error instanceof Error ? error.message : String(error) };
   }
 };
-const clerk = loadClerk();
+const clerkPromise = loadClerk();
+
+const Splash = ({ children }: { children?: ReactNode }) => (
+  <main className="flex min-h-svh flex-col items-center justify-center gap-6 p-8">
+    <img src={logoTile} alt="Replay" className="size-20" />
+    {children}
+  </main>
+);
 
 const LoadedClerkProvider = ({ children }: { children: ReactNode }) => {
-  const instance = use(clerk);
-  if (!instance) {
+  const { clerk, error } = use(clerkPromise);
+  if (!clerk) {
     return (
-      <main className="flex min-h-svh items-center justify-center p-8">
-        <p
-          role="alert"
-          className="text-muted-foreground max-w-sm text-center text-sm"
-        >
-          Replay couldn&rsquo;t connect to Clerk to sign you in. Check your
-          internet connection, then restart Replay.
-        </p>
-      </main>
+      <Splash>
+        <div role="alert" className="max-w-sm space-y-2 text-center text-sm">
+          <p className="text-muted-foreground">
+            Replay couldn&rsquo;t connect to Clerk to sign you in. Check your
+            internet connection, then restart Replay.
+          </p>
+          {error === undefined ? null : (
+            <p className="text-muted-foreground font-mono text-xs break-words">
+              {error}
+            </p>
+          )}
+        </div>
+      </Splash>
     );
   }
 
   return (
     <ClerkProvider
-      Clerk={instance}
-      publishableKey={instance.publishableKey}
+      Clerk={clerk}
+      publishableKey={clerk.publishableKey}
       appearance={{ theme: shadcn }}
+      signInUrl="/sign-in"
+      signUpUrl="/sign-up"
+      afterSignOutUrl="/sign-in"
+      routerPush={async (to) => {
+        await router.navigate({ href: to });
+      }}
+      routerReplace={async (to) => {
+        await router.navigate({ href: to, replace: true });
+      }}
     >
       {children}
     </ClerkProvider>
@@ -46,13 +67,7 @@ const LoadedClerkProvider = ({ children }: { children: ReactNode }) => {
 };
 
 export const AuthProvider = ({ children }: { children: ReactNode }) => (
-  <Suspense
-    fallback={
-      <main className="flex min-h-svh items-center justify-center">
-        <Spinner className="size-6" />
-      </main>
-    }
-  >
+  <Suspense fallback={<Splash />}>
     <LoadedClerkProvider>{children}</LoadedClerkProvider>
   </Suspense>
 );
