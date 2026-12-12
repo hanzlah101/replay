@@ -1,5 +1,6 @@
-import { cn } from "cn";
 import type { ComponentProps } from "react";
+
+import { cn } from "@/lib/utils";
 
 // Twelve bars, brightest at the leading edge. The whole glyph turns in one step
 // per bar (`steps(12)` in index.css), so each bar lands where the next one was.

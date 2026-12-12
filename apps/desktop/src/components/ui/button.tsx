@@ -1,9 +1,9 @@
 import { Button as ButtonPrimitive } from "@base-ui/react/button";
 import { cva } from "class-variance-authority";
 import type { VariantProps } from "class-variance-authority";
-import { cn } from "cn";
 
 import { Spinner } from "@/components/ui/spinner";
+import { cn } from "@/lib/utils";
 
 const buttonVariants = cva(
   // `after:` is a hover sheen above the fill and below the label. It fades in, so hover stays smooth over gradients.

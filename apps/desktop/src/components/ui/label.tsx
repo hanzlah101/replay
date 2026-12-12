@@ -1,5 +1,6 @@
-import { cn } from "cn";
 import type { ComponentProps } from "react";
+
+import { cn } from "@/lib/utils";
 
 const Label = ({ className, ...props }: ComponentProps<"label">) => (
   // oxlint-disable-next-line jsx-a11y/label-has-associated-control -- callers pass `htmlFor` or wrap the control.

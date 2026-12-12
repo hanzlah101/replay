@@ -4,7 +4,6 @@ import {
   ViewOffSlashIcon,
 } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
-import { cn } from "cn";
 import { useRef, useState } from "react";
 import type { ComponentProps } from "react";
 
@@ -14,6 +13,7 @@ import {
   InputGroupButton,
   InputGroupInput,
 } from "@/components/ui/input-group";
+import { cn } from "@/lib/utils";
 
 const iconClassName =
   "absolute inset-0 size-full transition-[opacity,scale,filter] duration-200 ease-out motion-reduce:transition-none";
