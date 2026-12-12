@@ -39,7 +39,7 @@ Capture (mic + meeting audio/video, separate streams) → live local transcripti
 
 - Shell: Tauri v2 desktop app (Rust core + React webview). This replaces the original "browser tab + localhost Python server" idea; native capture is now in reach.
 - Auth: Clerk, through `tauri-plugin-clerk` (see the Auth section).
-- Server: `apps/web`, a TanStack Start app that serves the landing page (empty for now) and the API (oRPC at `/api/rpc`). It stores organization data in Postgres through Drizzle. See the Server section.
+- Server: `apps/web`, a TanStack Start app that serves the landing page, the install script and the API (oRPC at `/api/rpc`). It stores organization data in Postgres through Drizzle. See the Server section.
 - Candidate building blocks: whisper.cpp / faster-whisper (STT), Silero VAD, Ollama with a 4–8B Gemma/Qwen-class model (LLM), Kokoro (TTS), FFmpeg (video), SQLite (storage), Jira Cloud REST API (tickets).
 - How these are hosted (Rust crates, sidecar binaries, or a local Python service) is still open. Decide per milestone and record the decision here.
 - Speech model (decided): whisper.cpp's `ggml-large-v3-turbo-q8_0.bin` (874 MB), downloaded once during onboarding into `<app data>/models/`. See `src-tauri/src/speech_model.rs`.
@@ -61,7 +61,10 @@ apps/desktop/          Tauri v2 + React 19 + Vite + TypeScript
   src-tauri/           Rust core
 apps/web/              TanStack Start: landing page and API (port 3001)
   drizzle/             SQL migrations from drizzle-kit, committed
-  src/routes/          index (landing), api/rpc.$.ts (oRPC handler)
+  src/routes/          index (landing), install[.]sh.ts and download.ts (install), api/rpc.$.ts (oRPC handler)
+  src/modules/landing/ the landing page: pages/, components/ (one per section), lib/demo-meeting.ts (the sample meeting, with tests), landing.constants.ts
+  src/install/         install.sh, served at /install.sh
+  public/              logo.svg (favicon), favicon.ico, apple-touch-icon.png, og.jpg (share card), images/ (WebP artwork)
   src/server/          server only: env, db (client, schema), orpc.ts (protectedOS), router.ts (AppRouter), modules/<name>/{<name>.schemas.ts, <name>.router.ts}
 ```
 
@@ -154,6 +157,16 @@ Clerk handles sign-in. All paths below are in `apps/desktop`.
 - **Organizations:** every user works inside one. Organizations are on with "membership required" (`force_organization_selection`), so a session without an active organization is _pending_ (task `choose-organization`): `clerk.session` is set but `isSignedIn` is false. The guards in `modules/auth/lib/guards.ts` read `session` and `organization`. `(app)` needs both, `/create-organization` needs a session, and `(auth)` needs no session. `App` reruns them when either ID changes. `goHome` and `taskUrls` send a pending session to `/create-organization`. Returning users keep their last active organization. The switcher's "Create organization" opens our page; managing members uses Clerk's modal. Clerk is the source of truth for organizations and members; our database stores only their IDs.
 - **Limits:** magic links don't work.
 - **Clerk app:** `app_3NLlPEbGE1ue8qJgPDMmQbHrdnY` (development instance only so far).
+
+## Landing page
+
+All paths below are in `apps/web`.
+
+- **Install:** the page offers one way in, `curl -fsSL <site>/install.sh | sh`, never a disk image link. `src/install/install.sh` checks for macOS 15+ on Apple silicon, downloads `/download` (which redirects to the latest GitHub Release's `_aarch64.dmg`, or the releases page if there is none), mounts it, copies `Replay.app` to /Applications and opens it. curl doesn't mark the download, so Gatekeeper doesn't block it. Releases are published on GitHub by hand.
+- **Site URL:** `VITE_SITE_URL` (default `http://localhost:3001`) fills the install command, the script and the share card's absolute URLs. Set it in production.
+- **Look:** dark only. Tokens and utilities live in `src/styles.css` (Tailwind v4); Bricolage Grotesque for headings, Inter for text, as in the desktop app. Buttons are the desktop app's (`src/components/ui/button.tsx`, its `default`, `outline` and `ghost` variants with the app's dark-theme tokens and skeuo shadows); links take its look through `buttonVariants`. Panels (`surface`) are the desktop Card's dark look. The shadcn lint rules apply: dynamic values go through CSS custom properties (`h-(--peak)`), not inline styles.
+- **Sections:** hero with the install command and a working miniature of a meeting page (play, seek, topics, notes tabs), a scroll-drawn "how it works" (`signal-paths.tsx`, motion `useScroll` + `pathLength`; static under reduced motion), features, privacy (what leaves the Mac), pricing ($20 a month, `PRICE_PER_MONTH`), FAQ, closing install. Copy must describe only what ships; future features stay in the FAQ's "What's coming next?".
+- **Artwork:** generated images converted to WebP with `cwebp`, with a 1200px variant each for small screens. The share card is `og.jpg` (1200×630).
 
 ## Server
 
