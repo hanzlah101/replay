@@ -1,3 +1,4 @@
+import { ThemeProvider } from "next-themes";
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 
@@ -5,10 +6,15 @@ import { App } from "@/app";
 
 import "@/index.css";
 
-// Set the theme before the first paint so nothing flashes or animates on load.
+// next-themes applies the theme in an effect, after the first paint, in a
+// client-only app. Apply its saved choice (default "system") up front so the
+// first frame is already right.
+const savedTheme = localStorage.getItem("theme");
 document.documentElement.classList.toggle(
   "dark",
-  window.matchMedia("(prefers-color-scheme: dark)").matches
+  savedTheme === "dark" ||
+    (savedTheme !== "light" &&
+      window.matchMedia("(prefers-color-scheme: dark)").matches)
 );
 
 const root = document.querySelector("#root");
@@ -18,6 +24,8 @@ if (!root) {
 
 createRoot(root).render(
   <StrictMode>
-    <App />
+    <ThemeProvider attribute="class" disableTransitionOnChange>
+      <App />
+    </ThemeProvider>
   </StrictMode>
 );
