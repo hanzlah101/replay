@@ -43,6 +43,7 @@ jobs:
         with:
           context: .
           file: apps/web/Dockerfile
+          build-args: VITE_SITE_URL=https://${{ vars.API_HOST }}
           push: true
           tags: ${{ env.IMAGE }}:${{ github.sha }},${{ env.IMAGE }}:latest
           cache-from: type=gha

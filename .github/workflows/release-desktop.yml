@@ -45,7 +45,9 @@ jobs:
           args: --target aarch64-apple-darwin
           tagName: ${{ github.ref_name }}
           releaseName: Replay ${{ github.ref_name }}
-          prerelease: true
+          # Not a prerelease: the site's /download asks GitHub for the latest
+          # release, which skips prereleases.
+          prerelease: false
           releaseBody: |
             Replay for Apple Silicon Macs on macOS 15 or later.
 

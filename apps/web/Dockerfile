@@ -9,6 +9,9 @@ COPY apps/desktop/package.json apps/desktop/
 RUN bun install --frozen-lockfile --ignore-scripts --filter web
 COPY apps/web apps/web
 WORKDIR /app/apps/web
+# The site's own address, baked into the install command and share card.
+ARG VITE_SITE_URL
+ENV VITE_SITE_URL=$VITE_SITE_URL
 RUN bunx --bun vite build
 
 FROM oven/bun:1.4.3-slim
