@@ -1,0 +1,68 @@
+# Production on the VM, in /opt/replay next to a .env file (never committed):
+#   API_HOST, IMAGE, POSTGRES_PASSWORD and every variable in apps/web/.env.example
+#   except DATABASE_URL, which is built here.
+# GitHub Actions (deploy-api.yml) copies this file and the Caddyfile over and
+# runs `docker compose pull && docker compose up -d`.
+name: replay
+
+x-api: &api
+  image: ${IMAGE}
+  env_file: .env
+  environment:
+    DATABASE_URL: postgres://replay:${POSTGRES_PASSWORD}@postgres:5432/replay
+  depends_on:
+    postgres:
+      condition: service_healthy
+
+services:
+  postgres:
+    image: postgres:18.2-alpine3.23
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: replay
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_DB: replay
+    volumes:
+      - postgres:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U replay -d replay"]
+      interval: 2s
+      timeout: 5s
+      retries: 30
+
+  # Applies new migrations, then exits; the API starts after it succeeds.
+  migrate:
+    <<: *api
+    command: ["bun", "scripts/migrate.ts"]
+    restart: "no"
+
+  api:
+    <<: *api
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
+
+  # HTTPS in front of the API, with a certificate from Let's Encrypt for API_HOST.
+  caddy:
+    image: caddy:2.10-alpine
+    restart: unless-stopped
+    environment:
+      API_HOST: ${API_HOST}
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data
+      - caddy-config:/config
+    depends_on:
+      - api
+
+volumes:
+  postgres:
+  caddy-data:
+  caddy-config:
