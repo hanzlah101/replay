@@ -39,7 +39,14 @@ Bun.serve({
       request.method === "GET" || request.method === "HEAD"
         ? await staticFile(request)
         : null;
-    return file ? new Response(file) : await handler.fetch(request);
+    if (!file) {
+      return await handler.fetch(request);
+    }
+    // Vite names built assets by their content hash, so they never change.
+    const headers = new URL(request.url).pathname.startsWith("/assets/")
+      ? { "Cache-Control": "public, max-age=31536000, immutable" }
+      : undefined;
+    return new Response(file, { headers });
   },
   port: PORT,
 });

@@ -81,8 +81,8 @@ const Word = ({
 }) => (
   <Rise
     as="span"
-    // The padding keeps descenders inside a gradient word's painted box.
-    className={`descender-room inline-block ${className}`}
+    // The padding keeps descenders and the last glyph inside a gradient word's painted box.
+    className={`ink-room inline-block ${className}`}
     delay={delay}
   >
     {children}
