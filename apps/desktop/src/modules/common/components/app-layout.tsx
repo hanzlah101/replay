@@ -1,26 +1,50 @@
-import { OrganizationSwitcher, UserButton } from "@clerk/react";
+import { OrganizationSwitcher, UserButton, useAuth } from "@clerk/react";
+import { REPLAY_PLAN } from "@server/modules/billing/billing.constants";
 import { Link, Outlet } from "@tanstack/react-router";
 
 import logoTile from "@/assets/logo-tile.svg";
 import { ThemeToggle } from "@/components/theme-toggle";
-import { MeetingSearch } from "@/modules/meetings/components/meeting-search";
+import { SubscribeDialog } from "@/modules/billing/components/subscribe-dialog";
+import { useIsFullscreen } from "@/modules/common/hooks/use-is-fullscreen";
 import { MeetingSearchProvider } from "@/modules/meetings/components/meeting-search-provider";
+import { MeetingsView } from "@/modules/meetings/components/meetings-view";
+import { useAutoStart } from "@/modules/meetings/hooks/use-auto-start";
+import { useNow } from "@/modules/meetings/hooks/use-now";
 
-/** The signed-in shell: a sticky toolbar (logo, organization switcher, meeting search, theme toggle, account menu) over the page. */
-export const AppLayout = () => (
-  <MeetingSearchProvider>
-    <div className="flex min-h-svh flex-col">
-      <header className="bg-background/80 border-border/70 sticky top-0 z-40 border-b backdrop-blur-md">
-        <div className="mx-auto flex h-14 max-w-6xl items-center justify-between gap-6 px-8">
-          <div className="flex min-w-0 flex-1 items-center gap-3">
+/** How often the home page behind the subscribe dialog updates its clock. */
+const CLOCK_MS = 60_000;
+
+/**
+ * The signed-in shell: one toolbar that is also the window's title bar, over
+ * the page. The window controls float at its left, so it leaves room for
+ * them (except in full screen, where macOS hides them), and dragging any
+ * empty part of it moves the window. While it's open, the user's scheduled
+ * meetings start by themselves at their time.
+ *
+ * An organization without the Replay plan sees the home page loading under
+ * the subscribe dialog: the API refuses it anything, so nothing is fetched.
+ */
+export const AppLayout = () => {
+  const isFullscreen = useIsFullscreen();
+  const { has } = useAuth();
+  const isSubscribed = has({ plan: REPLAY_PLAN });
+  const now = useNow(CLOCK_MS);
+
+  return (
+    <MeetingSearchProvider>
+      <div className="flex min-h-svh flex-col">
+        <header
+          data-tauri-drag-region
+          data-fullscreen={isFullscreen || undefined}
+          className="bg-background/80 border-border/70 sticky top-0 z-40 flex h-13 shrink-0 items-center justify-between gap-4 border-b pr-4 pl-23 backdrop-blur-md data-fullscreen:pl-4"
+        >
+          <div className="flex items-center gap-2.5">
             <Link
               to="/"
-              className="focus-visible:ring-ring/40 flex items-center gap-2 rounded-lg outline-none focus-visible:ring-3"
+              aria-label="Replay, all meetings"
+              className="focus-visible:ring-ring/40 rounded-lg outline-none focus-visible:ring-3"
             >
               <img src={logoTile} alt="" className="size-7" />
-              <span className="text-base font-semibold tracking-tight">
-                Replay
-              </span>
             </Link>
             <span aria-hidden="true" className="bg-border h-5 w-px rotate-15" />
             {/* Creating one opens our own screen; the route guards handle the rest. */}
@@ -38,19 +62,39 @@ export const AppLayout = () => (
               }}
             />
           </div>
-          <div className="w-full max-w-xs">
-            <MeetingSearch />
-          </div>
-          <div className="flex flex-1 items-center justify-end gap-2">
+          <div className="flex items-center gap-2">
             <ThemeToggle />
-            <span aria-hidden="true" className="bg-border mx-1 h-5 w-px" />
             <UserButton />
           </div>
-        </div>
-      </header>
-      <main className="mx-auto flex w-full max-w-6xl flex-1 flex-col px-8 py-10">
-        <Outlet />
-      </main>
-    </div>
-  </MeetingSearchProvider>
-);
+        </header>
+        <main className="mx-auto flex w-full max-w-6xl flex-1 flex-col px-6 py-8 lg:px-8 lg:py-10">
+          {isSubscribed ? (
+            <>
+              <AutoStart />
+              <Outlet />
+            </>
+          ) : (
+            <MeetingsView
+              query=""
+              userId={undefined}
+              members={new Map()}
+              now={now}
+              upcoming={undefined}
+              past={undefined}
+              pastTotal={undefined}
+              isFetchingNextPage={false}
+              onEndReached={undefined}
+            />
+          )}
+        </main>
+      </div>
+      {isSubscribed ? null : <SubscribeDialog />}
+    </MeetingSearchProvider>
+  );
+};
+
+/** Starts the user's scheduled meetings at their time; only while subscribed. */
+const AutoStart = () => {
+  useAutoStart();
+  return null;
+};

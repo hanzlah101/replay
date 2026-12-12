@@ -10,7 +10,7 @@ interface MeetingSearch {
 
 export const MeetingSearchContext = createContext<MeetingSearch | null>(null);
 
-/** The meeting search shared by the toolbar's search box and the meetings list. */
+/** The meeting search shared by the meetings page's search box and its lists. */
 export const useMeetingSearch = () => {
   const search = use(MeetingSearchContext);
   if (!search) {
