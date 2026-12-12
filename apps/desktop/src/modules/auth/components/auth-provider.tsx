@@ -47,6 +47,7 @@ const LoadedClerkProvider = ({ children }: { children: ReactNode }) => {
       signInUrl="/sign-in"
       signUpUrl="/sign-up"
       afterSignOutUrl="/sign-in"
+      taskUrls={{ "choose-organization": "/create-organization" }}
       routerPush={async (to) => {
         await router.navigate({ href: to });
       }}

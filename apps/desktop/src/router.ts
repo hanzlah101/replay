@@ -1,14 +1,17 @@
+import type { LoadedClerk } from "@clerk/shared/types";
 import { createRouter } from "@tanstack/react-router";
 
 import { routeTree } from "@/routeTree.gen";
 
 /** What every route sees in `beforeLoad`. `App` passes the Clerk instance, so it is always current. */
 interface RouterContext {
-  auth: { readonly isSignedIn: boolean };
+  auth: Pick<LoadedClerk, "organization" | "session">;
 }
 
 const router = createRouter({
-  context: { auth: { isSignedIn: false } } satisfies RouterContext,
+  context: {
+    auth: { organization: null, session: null },
+  } satisfies RouterContext,
   defaultPreload: "intent",
   routeTree,
 });

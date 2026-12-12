@@ -1,20 +1,45 @@
-import { useAuth, useClerk } from "@clerk/react";
+import { useClerk } from "@clerk/react";
 import { RouterProvider } from "@tanstack/react-router";
+import { getCurrentWindow } from "@tauri-apps/api/window";
 import { useEffect } from "react";
 
 import { router } from "@/router";
 
 export const App = () => {
   const clerk = useClerk();
-  const { isSignedIn } = useAuth();
 
-  // Route guards read `clerk.isSignedIn` live; rerun them when the session
-  // changes outside a navigation, such as signing out or a session expiring.
+  // Route guards read the session and its organization live; rerun them when
+  // either changes outside a navigation, such as signing out, a session
+  // expiring or leaving an organization. Clerk emits on every resource
+  // update, so compare IDs. `session` includes one still waiting for an
+  // organization.
   useEffect(() => {
-    if (isSignedIn !== undefined) {
-      void router.invalidate();
-    }
-  }, [isSignedIn]);
+    let current: string | undefined;
+    return clerk.addListener(({ organization, session }) => {
+      const next = `${session?.id ?? ""}/${organization?.id ?? ""}`;
+      if (next !== current) {
+        current = next;
+        void router.invalidate();
+      }
+    });
+  }, [clerk]);
+
+  // Recording permissions change in System Settings, outside the app: recheck
+  // them (in the root guard) whenever the window comes back into focus.
+  useEffect(() => {
+    const unlisten = getCurrentWindow().onFocusChanged(
+      ({ payload: isFocused }) => {
+        if (isFocused) {
+          void router.invalidate();
+        }
+      }
+    );
+    return () => {
+      void (async () => {
+        (await unlisten)();
+      })();
+    };
+  }, []);
 
   return <RouterProvider router={router} context={{ auth: clerk }} />;
 };
