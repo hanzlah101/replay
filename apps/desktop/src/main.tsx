@@ -1,9 +1,11 @@
+import { QueryClientProvider } from "@tanstack/react-query";
 import { ThemeProvider } from "next-themes";
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 
 import { App } from "@/app";
 import { AuthProvider } from "@/modules/auth/components/auth-provider";
+import { queryClient } from "@/modules/common/lib/query-client";
 
 import "@/index.css";
 
@@ -38,7 +40,9 @@ createRoot(root).render(
   <StrictMode>
     <ThemeProvider attribute="class" disableTransitionOnChange>
       <AuthProvider>
-        <App />
+        <QueryClientProvider client={queryClient}>
+          <App />
+        </QueryClientProvider>
       </AuthProvider>
     </ThemeProvider>
   </StrictMode>

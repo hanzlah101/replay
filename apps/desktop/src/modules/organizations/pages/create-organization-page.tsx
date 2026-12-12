@@ -17,11 +17,11 @@ import {
   EmptyContent,
   EmptyDescription,
   EmptyHeader,
-  EmptyMedia,
   EmptyTitle,
 } from "@/components/ui/empty";
+import { Spinner } from "@/components/ui/spinner";
 import { ArtPanel } from "@/modules/common/components/art-panel";
-import { Splash } from "@/modules/common/components/splash";
+import { TileFan } from "@/modules/common/components/tile-fan";
 import { CreateOrganizationForm } from "@/modules/organizations/components/create-organization-form";
 import { OrganizationList } from "@/modules/organizations/components/organization-list";
 
@@ -49,27 +49,6 @@ const COPY = {
   },
 } as const;
 
-/** Three raised tiles, fanned out: people, their organization, their notes. */
-const OrganizationArt = () => (
-  <div aria-hidden="true" className="mb-3 flex items-center">
-    <EmptyMedia
-      variant="icon"
-      className="mb-0 translate-x-2 translate-y-1.5 -rotate-8"
-    >
-      <HugeiconsIcon icon={UserGroupIcon} />
-    </EmptyMedia>
-    <EmptyMedia variant="icon" className="z-10 mb-0 size-14">
-      <HugeiconsIcon icon={Building06Icon} />
-    </EmptyMedia>
-    <EmptyMedia
-      variant="icon"
-      className="mb-0 -translate-x-2 translate-y-1.5 rotate-8"
-    >
-      <HugeiconsIcon icon={Note01Icon} />
-    </EmptyMedia>
-  </div>
-);
-
 /**
  * Every signed-in user works inside an organization. A user without one lands
  * here after signing in: they pick one they belong to, or create one. Users
@@ -82,11 +61,11 @@ export const CreateOrganizationPage = () => {
     userMemberships: true,
   });
 
-  if (!isLoaded) {
-    return <Splash />;
-  }
-
-  // The switcher already lists them for a user who has an active organization.
+  // The switcher already lists them for a user who has an active organization,
+  // so only a user without one waits for them. Until they arrive, the page
+  // keeps its frame and shows a spinner where the choice will be.
+  const isLoadingMemberships =
+    !organization && (!isLoaded || userMemberships.isLoading);
   const memberships = organization ? [] : (userMemberships.data ?? []);
   const isChoosing = memberships.length > 0;
   const copy = organization
@@ -136,17 +115,25 @@ export const CreateOrganizationPage = () => {
           )}
         </header>
         {/* Raised by the header's height, so it sits mid-window. */}
-        <Empty className="mb-20">
-          <EmptyHeader>
-            <OrganizationArt />
-            <EmptyTitle>{copy.title}</EmptyTitle>
-            <EmptyDescription>{copy.description}</EmptyDescription>
-          </EmptyHeader>
-          <EmptyContent>
-            {isChoosing ? <OrganizationList memberships={memberships} /> : null}
-            <CreateOrganizationForm />
-          </EmptyContent>
-        </Empty>
+        {isLoadingMemberships ? (
+          <div className="text-muted-foreground flex flex-1 items-center justify-center pb-20">
+            <Spinner aria-label="Loading your organizations" />
+          </div>
+        ) : (
+          <Empty className="mb-20">
+            <EmptyHeader>
+              <TileFan icons={[UserGroupIcon, Building06Icon, Note01Icon]} />
+              <EmptyTitle>{copy.title}</EmptyTitle>
+              <EmptyDescription>{copy.description}</EmptyDescription>
+            </EmptyHeader>
+            <EmptyContent>
+              {isChoosing ? (
+                <OrganizationList memberships={memberships} />
+              ) : null}
+              <CreateOrganizationForm />
+            </EmptyContent>
+          </Empty>
+        )}
       </section>
     </main>
   );

@@ -3,6 +3,7 @@ import { RouterProvider } from "@tanstack/react-router";
 import { getCurrentWindow } from "@tauri-apps/api/window";
 import { useEffect } from "react";
 
+import { queryClient } from "@/modules/common/lib/query-client";
 import { router } from "@/router";
 
 export const App = () => {
@@ -12,13 +13,15 @@ export const App = () => {
   // either changes outside a navigation, such as signing out, a session
   // expiring or leaving an organization. Clerk emits on every resource
   // update, so compare IDs. `session` includes one still waiting for an
-  // organization.
+  // organization. Cached data belongs to the previous user or organization:
+  // drop it.
   useEffect(() => {
     let current: string | undefined;
     return clerk.addListener(({ organization, session }) => {
       const next = `${session?.id ?? ""}/${organization?.id ?? ""}`;
       if (next !== current) {
         current = next;
+        queryClient.clear();
         void router.invalidate();
       }
     });

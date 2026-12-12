@@ -9,9 +9,14 @@ import { cn } from "@/lib/utils";
 // The group draws the same surface as `Input`, with the same classes (keep
 // them in step); its control is a bare input, and addons hold icons, text or
 // buttons at either edge.
-const InputGroup = ({ className, ...props }: ComponentProps<"div">) => (
+const InputGroup = ({
+  className,
+  size = "default",
+  ...props
+}: ComponentProps<"div"> & { size?: "default" | "sm" }) => (
   <div
     data-slot="input-group"
+    data-size={size}
     // oxlint-disable-next-line jsx-a11y/prefer-tag-over-role -- groups a control with its addons; a fieldset would add a legend's semantics
     role="group"
     className={cn(
@@ -20,6 +25,8 @@ const InputGroup = ({ className, ...props }: ComponentProps<"div">) => (
       "has-aria-invalid:bg-destructive/5 has-aria-invalid:inset-ring-destructive/60 has-aria-invalid:focus-within:inset-ring-destructive dark:has-aria-invalid:bg-destructive/10",
       "group/input-group relative flex h-10 w-full min-w-0 items-center",
       "has-disabled:pointer-events-none has-disabled:opacity-50",
+      // Compact, for toolbars: a button's height.
+      "data-[size=sm]:h-8 data-[size=sm]:rounded-lg",
       "has-[>[data-align=inline-end]]:[&>input]:pr-1.5 has-[>[data-align=inline-start]]:[&>input]:pl-2",
       className
     )}
@@ -33,8 +40,10 @@ const inputGroupAddonVariants = cva(
   {
     variants: {
       align: {
-        "inline-start": "order-first pl-3.5 has-[>button]:pl-1.5",
-        "inline-end": "order-last pr-3.5 has-[>button]:pr-1.5",
+        "inline-start":
+          "order-first pl-3.5 group-data-[size=sm]/input-group:pl-2.5 has-[>button]:pl-1.5",
+        "inline-end":
+          "order-last pr-3.5 group-data-[size=sm]/input-group:pr-1.5 has-[>button]:pr-1.5",
       },
     },
     defaultVariants: {

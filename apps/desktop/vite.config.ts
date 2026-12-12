@@ -77,7 +77,11 @@ export default defineConfig({
     tailwindcss(),
   ],
   resolve: {
-    alias: { "@": fileURLToPath(new URL("src", import.meta.url)) },
+    alias: {
+      "@": fileURLToPath(new URL("src", import.meta.url)),
+      // Schemas shared with the web app's server (tsconfig.json).
+      "@server": fileURLToPath(new URL("../web/src/server", import.meta.url)),
+    },
   },
   // Tauri: keep Rust errors visible and use a fixed port.
   clearScreen: false,
