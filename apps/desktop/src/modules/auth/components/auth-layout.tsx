@@ -5,6 +5,7 @@ import forgotPasswordArt from "@/assets/auth/forgot-password.webp";
 import signInArt from "@/assets/auth/sign-in.webp";
 import signUpArt from "@/assets/auth/sign-up.webp";
 import logoTile from "@/assets/logo-tile.svg";
+import { ArtPanel } from "@/modules/common/components/art-panel";
 
 /** The artwork and caption beside each auth screen. */
 const SCENES = {
@@ -52,22 +53,7 @@ export const AuthLayout = () => {
       {/* The whole panel (art, scrim and caption) is one snapshot, so the
           caption fades with its image instead of being covered by it. */}
       <ViewTransition update="auth-art">
-        <aside className="bg-scrim text-scrim-foreground relative m-3 hidden overflow-hidden rounded-2xl lg:block">
-          <img
-            src={scene.art}
-            alt=""
-            className="absolute inset-0 size-full object-cover"
-          />
-          <div className="from-scrim via-scrim/50 absolute inset-0 bg-linear-to-t to-transparent" />
-          <div className="absolute inset-x-0 bottom-0 flex max-w-md flex-col gap-3 p-10">
-            <h2 className="text-3xl font-semibold tracking-tight text-balance">
-              {scene.title}
-            </h2>
-            <p className="text-scrim-foreground/75 text-base text-pretty">
-              {scene.body}
-            </p>
-          </div>
-        </aside>
+        <ArtPanel art={scene.art} title={scene.title} body={scene.body} />
       </ViewTransition>
       <section className="flex flex-col items-center justify-center px-6 py-12">
         <div className="flex w-full max-w-sm flex-col gap-8">
