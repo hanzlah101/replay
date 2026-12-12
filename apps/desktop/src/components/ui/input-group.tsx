@@ -1,24 +1,24 @@
 import { Input as InputPrimitive } from "@base-ui/react/input";
 import { cva } from "class-variance-authority";
 import type { VariantProps } from "class-variance-authority";
-import { cn } from "cn";
 import type { ComponentProps } from "react";
 
 import { Button } from "@/components/ui/button";
-import { inputSurface } from "@/components/ui/input";
+import { cn } from "@/lib/utils";
 
-// The group draws the input surface (see `inputSurface`); its control is a
-// bare input, and addons hold icons, text or buttons at either edge.
+// The group draws the same surface as `Input`, with the same classes (keep
+// them in step); its control is a bare input, and addons hold icons, text or
+// buttons at either edge.
 const InputGroup = ({ className, ...props }: ComponentProps<"div">) => (
   <div
     data-slot="input-group"
     // oxlint-disable-next-line jsx-a11y/prefer-tag-over-role -- groups a control with its addons; a fieldset would add a legend's semantics
     role="group"
     className={cn(
-      inputSurface,
+      "bg-muted/50 text-foreground shadow-input inset-ring-input dark:bg-input/25 rounded-xl inset-ring",
+      "focus-within:bg-background focus-within:inset-ring-primary dark:focus-within:bg-input/15 focus-within:inset-ring-2",
+      "has-aria-invalid:bg-destructive/5 has-aria-invalid:inset-ring-destructive/60 has-aria-invalid:focus-within:inset-ring-destructive dark:has-aria-invalid:bg-destructive/10",
       "group/input-group relative flex h-10 w-full min-w-0 items-center",
-      "focus-within:bg-background focus-within:inset-ring-primary focus-within:shadow-input-focus dark:focus-within:bg-input/15",
-      "has-aria-invalid:bg-destructive/5 has-aria-invalid:inset-ring-destructive/60 has-aria-invalid:hover:bg-destructive/8 has-aria-invalid:focus-within:inset-ring-destructive has-aria-invalid:focus-within:shadow-input-focus-invalid dark:has-aria-invalid:bg-destructive/10",
       "has-disabled:pointer-events-none has-disabled:opacity-50",
       "has-[>[data-align=inline-end]]:[&>input]:pr-1.5 has-[>[data-align=inline-start]]:[&>input]:pl-2",
       className
@@ -29,7 +29,7 @@ const InputGroup = ({ className, ...props }: ComponentProps<"div">) => (
 
 const inputGroupAddonVariants = cva(
   // Icons brighten while the group has focus and turn red when it is invalid.
-  "text-muted-foreground/70 group-focus-within/input-group:text-foreground group-has-aria-invalid/input-group:text-destructive flex h-full cursor-text items-center justify-center gap-2 text-sm font-medium transition-colors duration-200 select-none motion-reduce:transition-none [&>svg:not([class*='size-'])]:size-4",
+  "text-muted-foreground/70 group-focus-within/input-group:text-foreground group-has-aria-invalid/input-group:text-destructive flex h-full cursor-text items-center justify-center gap-2 text-sm font-medium select-none [&>svg:not([class*='size-'])]:size-4",
   {
     variants: {
       align: {
