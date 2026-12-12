@@ -2,22 +2,10 @@ import { ClerkProvider } from "@clerk/react";
 import { shadcn } from "@clerk/ui/themes";
 import { Suspense, use } from "react";
 import type { ReactNode } from "react";
-import { initClerk } from "tauri-plugin-clerk";
 
+import { clerkPromise } from "@/modules/auth/lib/clerk";
 import { Splash } from "@/modules/common/components/splash";
 import { router } from "@/router";
-
-// Load Clerk once, outside React. `tauri-plugin-clerk` routes its requests
-// through Rust, because webview cookies don't work on the tauri:// origin.
-const loadClerk = async () => {
-  try {
-    return { clerk: await initClerk({ telemetry: false }) };
-  } catch (error) {
-    console.error("Clerk failed to load.", error);
-    return { error: error instanceof Error ? error.message : String(error) };
-  }
-};
-const clerkPromise = loadClerk();
 
 const LoadedClerkProvider = ({ children }: { children: ReactNode }) => {
   const { clerk, error } = use(clerkPromise);

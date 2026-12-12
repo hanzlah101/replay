@@ -17,7 +17,14 @@
     "noFallthroughCasesInSwitch": true,
     "noUnusedLocals": true,
     "noUnusedParameters": true,
-    "paths": { "@/*": ["./src/*"] }
+    "paths": {
+      "@/*": ["./src/*"],
+      // The web app's server code: AppRouter types and shared Zod schemas.
+      "@server/*": ["../web/src/server/*"],
+      // Only for the web files' own imports, resolved with these paths when
+      // desktop typechecks them. Desktop code uses @server/*.
+      "@/server/*": ["../web/src/server/*"]
+    }
   },
   "include": ["src", "vite.config.ts"]
 }

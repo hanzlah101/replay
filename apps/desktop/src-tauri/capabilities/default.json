@@ -11,6 +11,9 @@
       "allow": [
         {
           "url": "https://*.clerk.accounts.dev/*"
+        },
+        {
+          "url": "http://localhost:3001/*"
         }
       ]
     }
