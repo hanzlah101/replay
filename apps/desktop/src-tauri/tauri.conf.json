@@ -16,11 +16,15 @@
         "width": 1200,
         "height": 800,
         "minWidth": 800,
-        "minHeight": 600
+        "minHeight": 600,
+        "maximized": true,
+        "titleBarStyle": "Overlay",
+        "hiddenTitle": true,
+        "trafficLightPosition": { "x": 20, "y": 26 }
       }
     ],
     "security": {
-      "csp": "default-src 'self'; script-src 'self' https://*.clerk.accounts.dev https://challenges.cloudflare.com; connect-src 'self' ipc: http://ipc.localhost https://*.clerk.accounts.dev; img-src 'self' asset: data: blob: https://img.clerk.com; media-src 'self' asset: blob:; style-src 'self' 'unsafe-inline'; worker-src 'self' blob:; frame-src https://challenges.cloudflare.com"
+      "csp": "default-src 'self'; script-src 'self' https://*.clerk.accounts.dev https://challenges.cloudflare.com https://js.stripe.com; connect-src 'self' ipc: http://ipc.localhost https://*.clerk.accounts.dev https://api.stripe.com https://m.stripe.network; img-src 'self' asset: data: blob: https://img.clerk.com https://*.stripe.com; media-src 'self' asset: blob: https://*.r2.cloudflarestorage.com; style-src 'self' 'unsafe-inline'; worker-src 'self' blob:; frame-src https://challenges.cloudflare.com https://js.stripe.com https://hooks.stripe.com"
     }
   },
   "bundle": {
@@ -34,6 +38,7 @@
       "icons/icon.ico"
     ],
     "macOS": {
+      "minimumSystemVersion": "15.0",
       "entitlements": "./Entitlements.plist"
     }
   }

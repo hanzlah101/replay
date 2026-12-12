@@ -4,6 +4,7 @@ import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 
 import { App } from "@/app";
+import { ToastProvider } from "@/components/ui/toast";
 import { AuthProvider } from "@/modules/auth/components/auth-provider";
 import { queryClient } from "@/modules/common/lib/query-client";
 
@@ -41,7 +42,9 @@ createRoot(root).render(
     <ThemeProvider attribute="class" disableTransitionOnChange>
       <AuthProvider>
         <QueryClientProvider client={queryClient}>
-          <App />
+          <ToastProvider>
+            <App />
+          </ToastProvider>
         </QueryClientProvider>
       </AuthProvider>
     </ThemeProvider>

@@ -1,6 +1,5 @@
 import { Cancel01Icon, Search01Icon } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
-import { useMatchRoute, useNavigate } from "@tanstack/react-router";
 import { useEffect, useRef } from "react";
 
 import {
@@ -13,13 +12,11 @@ import { Kbd } from "@/components/ui/kbd";
 import { useMeetingSearch } from "@/modules/meetings/hooks/use-meeting-search";
 
 /**
- * The toolbar's search box. Typing filters the meetings list (and opens it
- * from any other page). Cmd+K focuses it; Escape clears it, then leaves it.
+ * The meetings page's search box. Typing filters its lists by title. Cmd+K
+ * focuses it; Escape clears it, then leaves it.
  */
 export const MeetingSearch = () => {
   const { value, setValue } = useMeetingSearch();
-  const navigate = useNavigate();
-  const matchRoute = useMatchRoute();
   const inputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
@@ -51,9 +48,6 @@ export const MeetingSearch = () => {
         value={value}
         onChange={(event) => {
           setValue(event.target.value);
-          if (matchRoute({ to: "/" }) === false) {
-            void navigate({ to: "/" });
-          }
         }}
         onKeyDown={(event) => {
           if (event.key !== "Escape") {

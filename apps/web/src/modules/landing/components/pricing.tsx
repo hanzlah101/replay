@@ -11,7 +11,12 @@ const INCLUDED = [
   "Meetings that start themselves on schedule",
 ] as const;
 
-const NOT_CHARGED = ["Setup fees", "Add-ons", "Per-minute charges"] as const;
+const NOT_CHARGED = [
+  "Per-seat fees",
+  "Setup fees",
+  "Add-ons",
+  "Per-minute charges",
+] as const;
 
 export const Pricing = () => (
   <section
@@ -27,8 +32,8 @@ export const Pricing = () => (
         One plan, with everything in it.
       </h2>
       <p className="text-muted-foreground mt-5 max-w-md text-lg text-pretty">
-        One price you can read in a second. Every feature is in it, and there is
-        nothing to unlock later.
+        One price for your organization, with everyone in it included. Every
+        feature is in it, and there is nothing to unlock later.
       </p>
       <div className="mt-10">
         <p className="text-muted-foreground text-sm">
@@ -53,7 +58,9 @@ export const Pricing = () => (
         <span className="font-display-tight text-fg text-7xl font-bold tabular-nums">
           ${PRICE_PER_MONTH}
         </span>
-        <span className="text-muted-foreground">per month</span>
+        <span className="text-muted-foreground">
+          per month, for your whole organization
+        </span>
       </p>
       <ul className="mt-8 flex flex-col gap-3.5">
         {INCLUDED.map((item) => (
@@ -70,7 +77,8 @@ export const Pricing = () => (
         Install Replay
       </a>
       <p className="text-muted-foreground mt-4 text-center text-sm">
-        Subscribe and manage your plan inside the app.
+        An admin subscribes in the app. Cancel any time from your
+        organization&apos;s billing settings.
       </p>
     </div>
   </section>

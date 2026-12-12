@@ -1,9 +1,14 @@
 import { HugeiconsIcon } from "@hugeicons/react";
 import type { IconSvgElement } from "@hugeicons/react";
+import { parseDateTime } from "@internationalized/date";
+import type { DateValue } from "@internationalized/date";
 import { useSelector } from "@tanstack/react-form";
+import { AnimatePresence, MotionConfig, motion } from "motion/react";
 import type { ComponentProps, ReactNode } from "react";
 
 import { Button } from "@/components/ui/button";
+import { Checkbox } from "@/components/ui/checkbox";
+import { DateTimePicker } from "@/components/ui/date-time-picker";
 import {
   Field,
   FieldDescription,
@@ -120,6 +125,76 @@ const PasswordFormField = ({
   </FormField>
 );
 
+/** A checkbox with its label beside it, for a boolean field. */
+const CheckboxFormField = ({
+  label,
+  description,
+}: Omit<FieldShellProps, "labelAction">) => {
+  const field = useFieldContext<boolean>();
+  const checked = useSelector(field.store, (state) => state.value);
+
+  return (
+    <Field>
+      <div className="flex items-center gap-2.5">
+        <Checkbox
+          checked={checked}
+          onCheckedChange={(next) => {
+            field.handleChange(next);
+          }}
+          onBlur={field.handleBlur}
+        />
+        <FieldLabel className="font-normal">{label}</FieldLabel>
+      </div>
+      {description === undefined ? null : (
+        <FieldDescription>{description}</FieldDescription>
+      )}
+      <FieldError />
+    </Field>
+  );
+};
+
+/**
+ * A date and time, bound to a string field holding a `datetime-local` value
+ * ("2026-12-12T15:30", local time) or "" for none.
+ */
+const DateTimeFormField = ({
+  label,
+  description,
+  minValue,
+}: Omit<FieldShellProps, "labelAction"> & { minValue?: DateValue }) => {
+  const field = useFieldContext<string>();
+  const value = useSelector(field.store, (state) => state.value);
+  const isInvalid = useSelector(
+    field.store,
+    (state) => state.meta.isTouched && !state.meta.isValid
+  );
+  const isSubmitting = useSelector(
+    field.form.store,
+    (state) => state.isSubmitting
+  );
+
+  return (
+    <Field>
+      <DateTimePicker
+        label={label}
+        value={value === "" ? null : parseDateTime(value)}
+        onChange={(next) => {
+          field.handleChange(next === null ? "" : next.toString().slice(0, 16));
+        }}
+        onBlur={field.handleBlur}
+        minValue={minValue}
+        isInvalid={isInvalid}
+        isDisabled={isSubmitting}
+        validationBehavior="aria"
+      />
+      {description === undefined ? null : (
+        <FieldDescription>{description}</FieldDescription>
+      )}
+      <FieldError />
+    </Field>
+  );
+};
+
 /**
  * A `<form>` wired to the surrounding form: submits through TanStack Form, no
  * native validation. Children are spaced with margins, not `gap`, so a form
@@ -145,6 +220,36 @@ const Form = ({
   );
 };
 
+// Opens or closes a block between form rows: height and the row's 1.5rem
+// margin grow together. It clips only while moving, so a focus ring inside
+// isn't cut off once open. Reduce-motion keeps the fade, drops the growth.
+const REVEAL = {
+  animate: {
+    height: "auto",
+    marginTop: "1.5rem",
+    opacity: 1,
+    transitionEnd: { overflow: "visible" },
+  },
+  exit: { height: 0, marginTop: 0, opacity: 0, overflow: "hidden" },
+  initial: { height: 0, marginTop: 0, opacity: 0, overflow: "hidden" },
+  transition: { duration: 0.2, ease: "easeInOut" },
+} as const;
+
+/** Shows its children as a row of the form while `open`, animating in and out. */
+const FormReveal = ({
+  open,
+  children,
+}: {
+  open: boolean;
+  children: ReactNode;
+}) => (
+  <MotionConfig reducedMotion="user">
+    <AnimatePresence initial={false}>
+      {open ? <motion.div {...REVEAL}>{children}</motion.div> : null}
+    </AnimatePresence>
+  </MotionConfig>
+);
+
 /** Errors that belong to the whole form, such as a failed request. */
 const FormError = () => {
   const form = useFormContext();
@@ -152,13 +257,20 @@ const FormError = () => {
     const error: unknown = state.errorMap.onSubmit;
     return typeof error === "string" ? error : undefined;
   });
+  // Submitting again and failing the same way shows the toast again.
+  const attempt = useSelector(form.store, (state) => state.submissionAttempts);
 
-  return <FormAlert message={message} />;
+  return <FormAlert message={message} attempt={attempt} />;
 };
 
-const FormSubmit = (
-  props: Omit<ComponentProps<typeof Button>, "type" | "loading">
-) => {
+/**
+ * The submit button. A label that changes with the form (say "Start meeting"
+ * to "Schedule meeting") slides to the new one.
+ */
+const FormSubmit = ({
+  children,
+  ...props
+}: Omit<ComponentProps<typeof Button>, "type" | "loading">) => {
   const form = useFormContext();
   const isSubmitting = useSelector(form.store, (state) => state.isSubmitting);
 
@@ -169,8 +281,31 @@ const FormSubmit = (
       className="w-full"
       loading={isSubmitting}
       {...props}
-    />
+    >
+      <MotionConfig reducedMotion="user">
+        <AnimatePresence mode="popLayout" initial={false}>
+          <motion.span
+            key={typeof children === "string" ? children : undefined}
+            initial={{ opacity: 0, y: 8 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -8 }}
+            transition={{ duration: 0.15, ease: "easeOut" }}
+          >
+            {children}
+          </motion.span>
+        </AnimatePresence>
+      </MotionConfig>
+    </Button>
   );
 };
 
-export { Form, FormError, FormSubmit, PasswordFormField, TextFormField };
+export {
+  CheckboxFormField,
+  DateTimeFormField,
+  Form,
+  FormError,
+  FormReveal,
+  FormSubmit,
+  PasswordFormField,
+  TextFormField,
+};
