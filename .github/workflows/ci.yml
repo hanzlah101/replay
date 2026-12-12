@@ -28,7 +28,7 @@ jobs:
 
   rust:
     name: Rust (clippy, fmt)
-    runs-on: macos-14
+    runs-on: macos-latest
     env:
       # Public: build.rs embeds it in the app.
       VITE_CLERK_PUBLISHABLE_KEY: ${{ vars.VITE_CLERK_PUBLISHABLE_KEY }}
