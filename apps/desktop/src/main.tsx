@@ -18,6 +18,17 @@ document.documentElement.classList.toggle(
       window.matchMedia("(prefers-color-scheme: dark)").matches)
 );
 
+// Dev only: the webview has no reload shortcut, so wire up Cmd+R.
+// Vite drops this block from production builds.
+if (import.meta.env.DEV) {
+  window.addEventListener("keydown", (event) => {
+    if (event.metaKey && event.key.toLowerCase() === "r") {
+      event.preventDefault();
+      location.reload();
+    }
+  });
+}
+
 const root = document.querySelector("#root");
 if (!root) {
   throw new Error("Root element not found");
