@@ -54,7 +54,7 @@ const CopyButton = () => {
 // The one way in: a Terminal command that installs the latest release.
 export const InstallCommand = ({ id }: { id?: string }) => (
   <div className="w-full max-w-xl" id={id}>
-    <div className="surface flex h-14 items-center gap-3 rounded-2xl pr-2 pl-5">
+    <div className="surface flex h-14 items-center gap-3 rounded-2xl pr-2 pl-5 text-left">
       <span aria-hidden className="text-faint font-mono text-sm select-none">
         $
       </span>

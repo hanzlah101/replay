@@ -1,5 +1,5 @@
-import { motion } from "motion/react";
-import { useEffect, useState } from "react";
+import { motion, useInView, useReducedMotion } from "motion/react";
+import { useEffect, useRef, useState } from "react";
 import type { ReactNode } from "react";
 
 import { Button } from "@/components/ui/button";
@@ -16,6 +16,8 @@ const { duration, members, topics } = DEMO_MEETING;
 const PEAKS = speechPeaks(110);
 // The 24-minute sample plays in about 40 seconds.
 const SPEED = 36;
+// Once the window has settled into view, the sample starts playing by itself.
+const AUTOPLAY_MS = 1200;
 
 const TABS = [
   { id: "overview", label: "Overview" },
@@ -26,10 +28,13 @@ const TABS = [
 type TabId = (typeof TABS)[number]["id"];
 
 // Plays the sample: time advances on animation frames while playing, and
-// stops at the end.
-const usePlayback = () => {
+// stops at the end. It starts by itself once `isVisible`, unless the visitor
+// got there first or prefers reduced motion.
+const usePlayback = (isVisible: boolean) => {
   const [time, setTime] = useState(0);
   const [wantsToPlay, setWantsToPlay] = useState(false);
+  const hasInteracted = useRef(false);
+  const isReduced = useReducedMotion() === true;
   // Reaching the end stops playback without another state change.
   const isPlaying = wantsToPlay && time < duration;
 
@@ -50,7 +55,27 @@ const usePlayback = () => {
     };
   }, [isPlaying]);
 
+  useEffect(() => {
+    const timer =
+      isVisible && !isReduced
+        ? setTimeout(() => {
+            if (!hasInteracted.current) {
+              setWantsToPlay(true);
+            }
+          }, AUTOPLAY_MS)
+        : undefined;
+    return () => {
+      clearTimeout(timer);
+    };
+  }, [isVisible, isReduced]);
+
+  const seek = (next: number) => {
+    hasInteracted.current = true;
+    setTime(next);
+  };
+
   const toggle = () => {
+    hasInteracted.current = true;
     if (isPlaying) {
       setWantsToPlay(false);
       return;
@@ -61,7 +86,7 @@ const usePlayback = () => {
     setWantsToPlay(true);
   };
 
-  return { isPlaying, seek: setTime, time, toggle };
+  return { isPlaying, seek, time, toggle };
 };
 
 const Bars = ({ className }: { className: string }) => (
@@ -93,7 +118,7 @@ const Waveform = ({
         "--unplayed": `${100 - progress}%`,
       }}
     >
-      <Bars className="text-white/14" />
+      <Bars className="text-fg/12" />
       {/* The played part: the same bars in the accent, clipped at the head. */}
       <div aria-hidden className="text-sky clip-unplayed absolute inset-0">
         <Bars className="" />
@@ -204,7 +229,7 @@ const Summary = ({ onSeek }: { onSeek: (time: number) => void }) => {
           >
             {tab === id ? (
               <motion.span
-                className="ring-line absolute inset-0 -z-10 rounded-lg bg-white/8 ring-1 ring-inset"
+                className="ring-line bg-fg/6 absolute inset-0 -z-10 rounded-lg ring-1 ring-inset"
                 layoutId="demo-tab"
                 transition={{ bounce: 0.15, duration: 0.35, type: "spring" }}
               />
@@ -236,7 +261,7 @@ const Avatars = () => (
   <div className="flex -space-x-2" title={members.join(", ")}>
     {members.map((name, i) => (
       <span
-        className="avatar text-fg ring-panel grid size-7 place-items-center rounded-full text-xs font-semibold ring-2"
+        className="avatar ring-card grid size-7 place-items-center rounded-full text-xs font-semibold ring-2"
         key={name}
         style={{ "--tint": `${70 - i * 12}%` }}
       >
@@ -249,13 +274,16 @@ const Avatars = () => (
 // A working miniature of a meeting page in Replay: play the recording, jump
 // to a topic, or click any note's time to hear that moment.
 export const MeetingDemo = () => {
-  const { isPlaying, seek, time, toggle } = usePlayback();
+  const figure = useRef<HTMLElement>(null);
+  const isVisible = useInView(figure, { amount: 0.5, once: true });
+  const { isPlaying, seek, time, toggle } = usePlayback(isVisible);
   const active = activeTopicIndex(topics, time);
 
   return (
     <figure
       aria-label="Sample meeting in Replay"
       className="surface overflow-hidden rounded-3xl"
+      ref={figure}
     >
       <div className="border-line flex items-center gap-4 border-b px-4 py-3 sm:px-5">
         <div aria-hidden className="flex gap-2">
@@ -294,12 +322,20 @@ export const MeetingDemo = () => {
               <li key={topic.title}>
                 <button
                   aria-current={i === active ? "true" : undefined}
-                  className="group aria-[current]:bg-cobalt/12 flex w-full items-baseline gap-3 rounded-lg px-3 py-2 text-left transition-colors hover:bg-white/5"
+                  className="group hover:bg-fg/5 relative isolate flex w-full items-baseline gap-3 rounded-lg px-3 py-2 text-left transition-colors"
                   onClick={() => {
                     seek(topic.start);
                   }}
                   type="button"
                 >
+                  {/* The highlight slides to the next topic as playback reaches it. */}
+                  {i === active ? (
+                    <motion.span
+                      className="bg-cobalt/12 absolute inset-0 -z-10 rounded-lg"
+                      layoutId="demo-topic"
+                      transition={{ duration: 0.4, ease: [0.77, 0, 0.175, 1] }}
+                    />
+                  ) : null}
                   <span className="text-faint group-aria-[current]:text-sky font-mono text-xs tabular-nums">
                     {formatTime(topic.start)}
                   </span>
