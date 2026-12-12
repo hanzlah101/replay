@@ -1,3 +1,5 @@
+import bricolageLatin from "@fontsource-variable/bricolage-grotesque/files/bricolage-grotesque-latin-wdth-normal.woff2?url";
+import interLatin from "@fontsource-variable/inter/files/inter-latin-wght-normal.woff2?url";
 import { createRootRoute, HeadContent, Scripts } from "@tanstack/react-router";
 import type { ReactNode } from "react";
 
@@ -9,6 +11,16 @@ import {
 import { THEME_SCRIPT } from "@/modules/landing/lib/theme";
 
 import appCss from "@/styles.css?url";
+
+// The faces in styles.css block until their file arrives: fetch both with
+// the stylesheet rather than after it, so the first paint has them.
+const preloadFont = (href: string) => ({
+  as: "font",
+  crossOrigin: "anonymous" as const,
+  href,
+  rel: "preload",
+  type: "font/woff2",
+});
 
 const RootDocument = ({ children }: { children: ReactNode }) => (
   // The head script adds `.dark` before React hydrates.
@@ -26,6 +38,8 @@ const RootDocument = ({ children }: { children: ReactNode }) => (
 export const Route = createRootRoute({
   head: () => ({
     links: [
+      preloadFont(interLatin),
+      preloadFont(bricolageLatin),
       { href: appCss, rel: "stylesheet" },
       { href: "/favicon.ico", rel: "icon", sizes: "32x32" },
       { href: "/logo.svg", rel: "icon", type: "image/svg+xml" },
