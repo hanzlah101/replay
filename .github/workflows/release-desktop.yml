@@ -1,0 +1,52 @@
+name: Release desktop
+
+# A version tag (v0.1.0) builds the Apple Silicon app and publishes it as a
+# GitHub release. Builds are ad-hoc signed, not notarized.
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: write
+
+jobs:
+  macos:
+    runs-on: macos-14
+    env:
+      # Both public: the publishable key and the API's address end up in the app.
+      VITE_CLERK_PUBLISHABLE_KEY: ${{ vars.VITE_CLERK_PUBLISHABLE_KEY }}
+      VITE_API_URL: https://${{ vars.API_HOST }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version-file: package.json
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-apple-darwin
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: apps/desktop/src-tauri
+      - run: bun install --frozen-lockfile
+
+      - name: Check the version matches the tag
+        run: |
+          version=$(jq -r .version apps/desktop/src-tauri/tauri.conf.json)
+          if [ "v$version" != "$GITHUB_REF_NAME" ]; then
+            echo "tauri.conf.json says $version, the tag is $GITHUB_REF_NAME"; exit 1
+          fi
+
+      - uses: tauri-apps/tauri-action@v0
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        with:
+          projectPath: apps/desktop
+          tauriScript: bun tauri
+          args: --target aarch64-apple-darwin
+          tagName: ${{ github.ref_name }}
+          releaseName: Replay ${{ github.ref_name }}
+          prerelease: true
+          releaseBody: |
+            Replay for Apple Silicon Macs on macOS 15 or later.
+
+            This build isn't notarized. After moving Replay to Applications, open it once, then go to System Settings → Privacy & Security and choose **Open Anyway**.
