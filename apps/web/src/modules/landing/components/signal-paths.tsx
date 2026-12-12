@@ -8,6 +8,7 @@ import type { MotionValue } from "motion/react";
 import { useRef } from "react";
 
 import { LogoMark } from "@/modules/landing/components/logo";
+import { RevealGroup, RevealItem } from "@/modules/landing/components/reveal";
 
 // The drawing's coordinate space; the overlay labels use the same numbers.
 const WIDTH = 1440;
@@ -25,7 +26,14 @@ const OUTPUTS = [
 
 const STARTS = [130, 250, 400, 560, 680];
 const ENDS = [150, 275, 400, 525, 650];
-const COLORS = ["#a9c3ff", "#7aa2ff", "#4f80ff", "#2f5bea", "#8fd0ff"];
+// Each line's color, a token per theme (styles.css).
+const STROKES = [
+  "stroke-signal-1",
+  "stroke-signal-2",
+  "stroke-signal-3",
+  "stroke-signal-4",
+  "stroke-signal-5",
+] as const;
 
 // Each line wavers in from the left edge, meets the others at Replay, then
 // fans out to its own output on the right.
@@ -69,16 +77,16 @@ const Signal = ({
     <>
       <motion.path
         d={d}
+        className={STROKES[index]}
         filter="url(#signal-blur)"
-        opacity={0.7}
-        stroke={COLORS[index]}
+        opacity={0.6}
         strokeWidth={6}
         // oxlint-disable-next-line shadcn/no-inline-styles -- motion draws the line from pathLength; it can't come from a class
         style={{ pathLength }}
       />
       <motion.path
+        className={STROKES[index]}
         d={d}
-        stroke={COLORS[index]}
         strokeLinecap="round"
         strokeWidth={2}
         // oxlint-disable-next-line shadcn/no-inline-styles -- motion draws the line from pathLength; it can't come from a class
@@ -168,17 +176,24 @@ export const SignalPaths = () => {
         }
       >
         <div className="mx-auto w-full max-w-6xl px-4 sm:px-8">
-          <h2
-            className="font-display-tight text-title max-w-3xl font-bold text-balance"
-            id="how-it-works-title"
-          >
-            One call in. Everything after, out.
-          </h2>
-          <p className="text-muted-foreground mt-5 max-w-xl text-lg text-pretty">
-            macOS hands Replay both sides of the call, your microphone and the
-            meeting&apos;s sound, so nothing has to join it. When the call ends,
-            the recording turns into notes your whole team can use.
-          </p>
+          <RevealGroup>
+            <RevealItem>
+              <h2
+                className="font-display-tight text-title max-w-3xl font-bold text-balance"
+                id="how-it-works-title"
+              >
+                One call in. Everything after, out.
+              </h2>
+            </RevealItem>
+            <RevealItem>
+              <p className="text-muted-foreground mt-5 max-w-xl text-lg text-pretty">
+                macOS hands Replay both sides of the call, your microphone and
+                the meeting&apos;s sound, so nothing has to join it. When the
+                call ends, the recording turns into notes your whole team can
+                use.
+              </p>
+            </RevealItem>
+          </RevealGroup>
 
           <div className="relative mx-auto mt-10 aspect-[1440/800] w-full max-w-[calc(46svh*1.8)] sm:mt-12">
             <svg
