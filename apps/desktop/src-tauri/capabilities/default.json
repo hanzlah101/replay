@@ -17,6 +17,9 @@
           "url": "http://localhost:3001/*"
         },
         {
+          "url": "https://replay.hanzlah.com/*"
+        },
+        {
           "url": "https://34-10-169-211.sslip.io/*"
         }
       ]

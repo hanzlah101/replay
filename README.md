@@ -13,6 +13,16 @@
   A local-first AI meeting assistant for macOS. No bot joins the call.
 </p>
 
+<p align="center">
+  <a href="https://replay.hanzlah.com"><strong>replay.hanzlah.com</strong></a>
+  ·
+  <a href="https://github.com/hanzlah101/replay/releases/latest">Download for Mac</a>
+</p>
+
+<p align="center">
+  <code>curl -fsSL https://replay.hanzlah.com/install.sh | sh</code>
+</p>
+
 ---
 
 Replay records a meeting straight from your Mac: your microphone as **Me** and the call's audio as **Them**. When the meeting ends, the recording goes to private storage, an agent writes structured notes from it, and everyone the host invited gets the audio, the notes and a short spoken recap, even if they missed the call.
