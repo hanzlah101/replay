@@ -15,6 +15,34 @@
       "when": 1797051748167,
       "tag": "0001_meetings_by_organization_and_id",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1797055957497,
+      "tag": "0002_meeting_flow",
+      "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1797061005038,
+      "tag": "0003_meeting_waveform",
+      "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1797065725763,
+      "tag": "0004_meeting_narration",
+      "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1797068417270,
+      "tag": "0005_meeting_narration_waveform",
+      "breakpoints": true
     }
   ]
 }
