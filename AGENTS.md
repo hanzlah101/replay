@@ -74,7 +74,25 @@ Commands (run from the repo root):
 - Ultracite owns lint and format. Run `bun fix` before committing (Lefthook runs it on pre-commit). Do not add ESLint, Prettier or Biome.
 - React Compiler handles memoization: do not add `useMemo`, `useCallback` or `memo` by hand.
 - Arrow-function components and named exports. Import from `src` through the `@/` alias.
-- Add UI primitives with `bunx shadcn@latest add <component>` (run in `apps/desktop`); style with Tailwind classes and the theme tokens in `src/index.css`.
 - Keep Tauri capabilities least-privilege: add only the permissions a feature needs.
 - Never log or commit secrets (for example the Jira API token).
 - Keep it simple: no speculative abstractions, no scaffolding for later milestones.
+
+## UI
+
+All paths below are in `apps/desktop/src`.
+
+- **Tokens:** every color, gradient stop, shadow and animation is a token in `index.css`. Base values live in `:root` and `.dark`; Tailwind names live in `@theme inline`. Components never hard-code colors: add a token instead. Derive shades from base tokens with `color-mix(in oklab, ...)` (see `--color-primary-highlight` / `-shade`) so they follow light and dark.
+- **Theme:** dark mode is the `.dark` class on `<html>`. `main.tsx` sets it from the system preference before the first render, so nothing flashes. Toggle the class directly in the event handler, not in an effect.
+- **Components** live in `components/ui`. Add one with `bunx shadcn@latest add <component>` (run in `apps/desktop`), then convert it to an arrow function and restyle it to match. Keep shadcn's variant names (`default`, `secondary`, `outline`, `ghost`, `link`, `destructive`) so other shadcn components that use them keep working; add new variants beside them.
+- **Call sites** pick variants; they do not restyle a component's colors with classes (`@shadcn/lint` blocks this). Need a new look? Add a variant to the component.
+- **Button style** (Untitled UI inspired, skeuomorphic):
+  - Filled variants use a top-to-bottom gradient (`bg-linear-to-b/oklab from-*-highlight to-*-shade`) and `shadow-skeuo-solid`. Light variants use `shadow-skeuo`.
+  - Borders are inset rings (`inset-ring`), not `border`, so every variant has the same size.
+  - Hover fades in a sheen on the `after:` layer (opacity transition), because gradients cannot transition.
+  - Press scales to 97% over 200 ms ease-out. Only filled variants add the inset `shadow-skeuo-pressed`; light variants (secondary, outline, destructive outline) do not.
+  - Busy buttons use the `loading` prop: it shows the spinner, keeps the width and the accessible name, and blocks presses.
+- **Spinner** (`components/ui/spinner.tsx`): macOS-style bars turning in steps. The bar count in `spinner.tsx` must match `steps(...)` in `--animate-spinner` (currently 12 bars, 0.7 s per turn). It inherits `currentColor` and takes a size class.
+- **Icons:** `lucide-react`. Inside a button, mark icons `data-icon="inline-start"` or `"inline-end"` so padding adjusts. Icon-only buttons need an `aria-label`.
+- **Motion:** animate only in response to the user (hover, press, open); the spinner is the exception. Respect `motion-reduce`.
+- **Showcase:** the home screen (`app.tsx`) currently shows every button variant, state and size, and the spinner. Add new variants there.
