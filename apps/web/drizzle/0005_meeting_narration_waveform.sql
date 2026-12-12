@@ -1,0 +1,1 @@
+ALTER TABLE "meetings" ADD COLUMN "narration_waveform" jsonb;

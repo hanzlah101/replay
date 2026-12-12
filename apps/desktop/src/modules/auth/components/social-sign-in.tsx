@@ -66,7 +66,7 @@ export const SocialSignIn = () => {
             </Button>
           ))}
         </div>
-        <FormAlert message={error} margin="0.75rem" />
+        <FormAlert message={error} />
       </div>
       <FieldSeparator>or</FieldSeparator>
     </div>

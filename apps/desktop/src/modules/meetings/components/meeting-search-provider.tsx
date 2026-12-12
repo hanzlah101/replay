@@ -5,7 +5,7 @@ import { useDebouncedValue } from "@/hooks/use-debounced-value";
 import { MeetingSearchContext } from "@/modules/meetings/hooks/use-meeting-search";
 import { SEARCH_DEBOUNCE_MS } from "@/modules/meetings/meetings.constants";
 
-/** Holds the meeting search for everything below it: the toolbar writes it, the meetings list reads it. */
+/** Holds the meeting search above the pages, so it's still there when you come back from a meeting. */
 export const MeetingSearchProvider = ({
   children,
 }: {

@@ -1,3 +1,4 @@
+import { REPLAY_PLAN } from "@server/modules/billing/billing.constants";
 import { redirect } from "@tanstack/react-router";
 
 import type { RouterContext } from "@/router";
@@ -30,3 +31,7 @@ export const requireOrganization = ({ context }: GuardOptions) => {
     redirect({ replace: true, throw: true, to: "/create-organization" });
   }
 };
+
+/** Whether the active organization pays for Replay, from the session token's claims. */
+export const isSubscribed = (auth: RouterContext["auth"]) =>
+  auth.session?.checkAuthorization({ plan: REPLAY_PLAN }) === true;
