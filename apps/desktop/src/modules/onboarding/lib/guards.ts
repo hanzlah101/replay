@@ -6,14 +6,16 @@ import {
   getPermissions,
   hasPermissions,
 } from "@/modules/onboarding/lib/permissions";
+import { isSpeechModelReady } from "@/modules/onboarding/lib/speech-model";
 
-const SETUP_PATHS = new Set(["/permissions", "/welcome"]);
+const SETUP_PATHS = new Set(["/permissions", "/speech-model", "/welcome"]);
 
 /**
  * `beforeLoad` for the root: before anything else, a first-time user sees the
- * welcome screens, and everyone needs the recording permissions. They are
- * checked on every navigation, and `App` reruns this when the window regains
- * focus, so access revoked in System Settings sends the user back.
+ * welcome screens, and everyone needs the recording permissions and the
+ * speech model. They are checked on every navigation, and `App` reruns this
+ * when the window regains focus, so access revoked in System Settings (or a
+ * deleted model) sends the user back.
  */
 export const requireSetup = async ({
   location,
@@ -28,6 +30,9 @@ export const requireSetup = async ({
   }
   if (!hasPermissions(await getPermissions())) {
     redirect({ replace: true, throw: true, to: "/permissions" });
+  }
+  if (!(await isSpeechModelReady())) {
+    redirect({ replace: true, throw: true, to: "/speech-model" });
   }
 };
 
@@ -44,6 +49,19 @@ export const requireMissingPermissions = async () => {
     redirect({ replace: true, throw: true, to: "/welcome" });
   }
   if (hasPermissions(await getPermissions())) {
+    redirect({ replace: true, throw: true, to: "/" });
+  }
+};
+
+/** `beforeLoad` for `/speech-model`: after the permissions, until the model is downloaded. */
+export const requireMissingSpeechModel = async () => {
+  if (!hasOnboarded()) {
+    redirect({ replace: true, throw: true, to: "/welcome" });
+  }
+  if (!hasPermissions(await getPermissions())) {
+    redirect({ replace: true, throw: true, to: "/permissions" });
+  }
+  if (await isSpeechModelReady()) {
     redirect({ replace: true, throw: true, to: "/" });
   }
 };

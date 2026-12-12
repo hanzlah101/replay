@@ -88,6 +88,17 @@
 
   /* Spinner: one tick per bar (12, see spinner.tsx), like the native macOS activity indicator. */
   --animate-spinner: spinner 0.7s steps(12, end) infinite;
+  /* Progress bar of unknown length: a short bar sweeps across the track. */
+  --animate-progress-indeterminate: progress-indeterminate 1.4s ease-in-out
+    infinite;
+  @keyframes progress-indeterminate {
+    from {
+      translate: -100%;
+    }
+    to {
+      translate: 300%;
+    }
+  }
   @keyframes spinner {
     to {
       rotate: 360deg;

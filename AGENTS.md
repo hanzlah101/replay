@@ -20,7 +20,7 @@ Target users: engineers, PMs and analysts in standups, planning and client calls
 
 ## Principles (hard constraints)
 
-- **Private:** audio, transcripts and notes never leave the device. Network calls are limited to Clerk (sign-in), our own API (`apps/web`) for organization-shared metadata such as meeting titles and times, and approved ticket content sent to Jira. Never send audio, transcripts or notes to the API.
+- **Private:** audio, transcripts and notes never leave the device. Network calls are limited to Clerk (sign-in), our own API (`apps/web`) for organization-shared metadata such as meeting titles and times, the one-time speech model download from Hugging Face (nothing is sent), and approved ticket content sent to Jira. Never send audio, transcripts or notes to the API.
 - **On-device AI only:** speech-to-text, LLM and text-to-speech run locally on open models. No paid AI API, ever ($0 AI cost).
 - **Agentic but supervised:** the agent verifies evidence, rejects hallucinated items, retries invalid output, deduplicates, and waits for human approval before acting.
 - **Consent:** show a recording indicator and a consent banner; offer a consent message to paste into the meeting chat; allow deleting raw audio/video after processing.
@@ -42,6 +42,7 @@ Capture (mic + meeting audio/video, separate streams) → live local transcripti
 - Server: `apps/web`, a TanStack Start app that serves the landing page (empty for now) and the API (oRPC at `/api/rpc`). It stores organization data in Postgres through Drizzle. See the Server section.
 - Candidate building blocks: whisper.cpp / faster-whisper (STT), Silero VAD, Ollama with a 4–8B Gemma/Qwen-class model (LLM), Kokoro (TTS), FFmpeg (video), SQLite (storage), Jira Cloud REST API (tickets).
 - How these are hosted (Rust crates, sidecar binaries, or a local Python service) is still open. Decide per milestone and record the decision here.
+- Speech model (decided): whisper.cpp's `ggml-large-v3-turbo-q8_0.bin` (874 MB), downloaded once during onboarding into `<app data>/models/`. See `src-tauri/src/speech_model.rs`.
 
 ## Milestones
 
@@ -78,6 +79,7 @@ src/
     __root.tsx           requireSetup: welcome screens on first run, then recording permissions, before anything else
     welcome.tsx          first run only: what Replay does
     permissions.tsx      blocks until the microphone and screen & system audio recording are granted
+    speech-model.tsx     blocks until the Whisper model is downloaded and checked
     (auth)/              route.tsx = requireGuest + AuthLayout; sign-in, sign-up, forgot-password
     (app)/               route.tsx = requireOrganization + AppLayout; index (meetings)
     create-organization.tsx  requireSession; create or pick an organization
@@ -91,7 +93,7 @@ src/
     common/components/   app shell (app-layout), splash, art panel, tile fan
     common/lib/          orpc.ts (API client: `api`, `orpc` query helpers), query-client.ts
     meetings/            home: the organization's meetings as cards (infinite scroll), or an empty state; the new-meeting dialog; the toolbar's search box and its provider (in AppLayout)
-    onboarding/          welcome and permissions pages; lib/ wraps the Rust permission commands and the guards
+    onboarding/          welcome, permissions and speech model pages; lib/ wraps the Rust permission and model commands, the model download store and the guards
     organizations/       create-organization page, its form and the list of existing memberships
   components/
     ui/                  shadcn / Base UI primitives, and form.tsx (fields bound to TanStack Form)
@@ -133,8 +135,9 @@ Commands (run from the repo root):
 
 All paths below are in `apps/desktop`.
 
-- **Order:** welcome (first run on this Mac, flag `onboarded` in localStorage) → permissions → sign-in → organization → app. The root guard (`src/modules/onboarding/lib/guards.ts`) checks permissions on every navigation, and `App` reruns it when the window regains focus, so access revoked in System Settings later sends a signed-in user back to `/permissions`. That screen polls every second and moves on by itself once both are granted.
+- **Order:** welcome (first run on this Mac, flag `onboarded` in localStorage) → permissions → speech model → sign-in → organization → app. The root guard (`src/modules/onboarding/lib/guards.ts`) checks permissions on every navigation, and `App` reruns it when the window regains focus, so access revoked in System Settings later sends a signed-in user back to `/permissions`. That screen polls every second and moves on by itself once both are granted.
 - **Permissions:** the microphone ("Me") and Screen & System Audio Recording ("Them" and the recap clips). No camera. `src-tauri/src/permissions.rs` reads them through AVFoundation and CoreGraphics and opens the right System Settings pane. macOS can't tell "never asked" from "denied" for screen recording and shows its prompt only once, so the webview remembers having asked (`screen-recording-requested`); after that the button opens System Settings too. It still asks macOS first every time: that prompts again after a `tccutil reset` (which the flag can't see) and is what lists the app in System Settings. A screen recording grant only applies after a restart (`relaunch` command, or macOS's own "Quit & Reopen").
+- **Speech model:** `src-tauri/src/speech_model.rs` downloads whisper.cpp's large-v3-turbo (8-bit, 874 MB) from a pinned Hugging Face revision into `<app data>/models/`. It writes to a `.part` file, resumes it with an HTTP range request, and renames it into place only after its SHA-256 matches, so a file at the final path is the checked model (`speech_model_status` checks its size). The download runs on its own task: a second `download_speech_model` call (a reloaded page) joins it and takes over the progress channel. The root guard sends anyone without the model to `/speech-model`, which starts the download by itself and moves on when it's ready. In the webview, `lib/speech-model.ts` holds one download app-wide; read it with `useSpeechModel()`. Changing the model means a new URL, size and hash together.
 - **Plists:** `src-tauri/Info.plist` holds `NSMicrophoneUsageDescription` (Tauri embeds it in dev builds too). `src-tauri/Entitlements.plist` adds `com.apple.security.device.audio-input`, which a signed build's hardened runtime needs.
 - **Dev builds:** `tauri dev` runs an unbundled binary, so macOS asks for and lists the permissions under the terminal that started it, not Replay. Reset with `tccutil reset Microphone` / `tccutil reset ScreenCapture`.
 
