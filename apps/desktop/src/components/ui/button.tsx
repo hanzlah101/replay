@@ -14,7 +14,7 @@ const buttonVariants = cva(
         default:
           "from-primary-highlight to-primary-shade text-primary-foreground shadow-skeuo-solid active:shadow-skeuo-pressed bg-linear-to-b/oklab after:bg-white/10 dark:after:bg-black/8",
         secondary:
-          "from-secondary to-secondary-shade text-secondary-foreground shadow-skeuo inset-ring-foreground/6 after:bg-foreground/4 bg-linear-to-b/oklab inset-ring",
+          "from-secondary to-secondary-shade text-secondary-foreground shadow-skeuo inset-ring-secondary-foreground/10 after:bg-secondary-foreground/5 bg-linear-to-b/oklab inset-ring",
         outline:
           "from-background to-muted/60 text-foreground shadow-skeuo inset-ring-border after:bg-foreground/3 dark:from-input/40 dark:to-input/15 bg-linear-to-b/oklab inset-ring",
         ghost:
