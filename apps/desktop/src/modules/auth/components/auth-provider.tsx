@@ -4,7 +4,7 @@ import { Suspense, use } from "react";
 import type { ReactNode } from "react";
 import { initClerk } from "tauri-plugin-clerk";
 
-import logoTile from "@/assets/logo-tile.svg";
+import { Splash } from "@/modules/common/components/splash";
 import { router } from "@/router";
 
 // Load Clerk once, outside React. `tauri-plugin-clerk` routes its requests
@@ -18,13 +18,6 @@ const loadClerk = async () => {
   }
 };
 const clerkPromise = loadClerk();
-
-const Splash = ({ children }: { children?: ReactNode }) => (
-  <main className="flex min-h-svh flex-col items-center justify-center gap-6 p-8">
-    <img src={logoTile} alt="Replay" className="size-20" />
-    {children}
-  </main>
-);
 
 const LoadedClerkProvider = ({ children }: { children: ReactNode }) => {
   const { clerk, error } = use(clerkPromise);

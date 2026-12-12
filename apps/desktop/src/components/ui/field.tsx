@@ -5,13 +5,13 @@ import { HugeiconsIcon } from "@hugeicons/react";
 import { useSelector } from "@tanstack/react-form";
 import { cva } from "class-variance-authority";
 import type { VariantProps } from "class-variance-authority";
-import { cn } from "cn";
 import { AnimatePresence, MotionConfig, motion } from "motion/react";
 import type { ComponentProps, ReactNode } from "react";
 
 import { Label } from "@/components/ui/label";
 import { Separator } from "@/components/ui/separator";
-import { useFieldContext } from "@/lib/form-context";
+import { useFieldContext } from "@/hooks/use-app-form";
+import { cn } from "@/lib/utils";
 
 const FieldSet = ({ className, ...props }: FieldsetPrimitive.Root.Props) => (
   <FieldsetPrimitive.Root

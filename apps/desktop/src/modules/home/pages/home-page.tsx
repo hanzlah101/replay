@@ -12,7 +12,6 @@ import {
 } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
 import type { IconSvgElement } from "@hugeicons/react";
-import { createFileRoute } from "@tanstack/react-router";
 import type { ComponentProps } from "react";
 
 import { Button } from "@/components/ui/button";
@@ -21,7 +20,7 @@ import { Spinner } from "@/components/ui/spinner";
 type Variant = NonNullable<ComponentProps<typeof Button>["variant"]>;
 type Size = NonNullable<ComponentProps<typeof Button>["size"]>;
 
-const variants: {
+const VARIANTS: {
   variant: Variant;
   name: string;
   label: string;
@@ -84,11 +83,12 @@ const variants: {
   },
 ];
 
-const textSizes: Size[] = ["xs", "sm", "default", "lg", "xl"];
-const iconSizes: Size[] = ["icon-xs", "icon-sm", "icon", "icon-lg", "icon-xl"];
-const columns = ["Text", "With icon", "Icon only", "Loading", "Disabled"];
+const TEXT_SIZES: Size[] = ["xs", "sm", "default", "lg", "xl"];
+const ICON_SIZES: Size[] = ["icon-xs", "icon-sm", "icon", "icon-lg", "icon-xl"];
+const COLUMNS = ["Text", "With icon", "Icon only", "Loading", "Disabled"];
 
-const Showcase = () => (
+/** For now the home screen shows every button variant, state and size, and the spinner. */
+export const HomePage = () => (
   <>
     <div className="flex flex-col gap-1">
       <h1 className="text-2xl font-semibold tracking-tight">Buttons</h1>
@@ -108,7 +108,7 @@ const Showcase = () => (
               <th scope="col" className="py-2 pr-6 font-normal">
                 <span className="sr-only">Variant</span>
               </th>
-              {columns.map((column) => (
+              {COLUMNS.map((column) => (
                 <th key={column} scope="col" className="py-2 pr-6 font-normal">
                   {column}
                 </th>
@@ -116,7 +116,7 @@ const Showcase = () => (
             </tr>
           </thead>
           <tbody>
-            {variants.map(({ variant, name, label, icon }) => (
+            {VARIANTS.map(({ variant, name, label, icon }) => (
               <tr
                 key={variant}
                 className="border-border/60 border-b last:border-0"
@@ -175,7 +175,7 @@ const Showcase = () => (
         Sizes
       </h2>
       <div className="flex flex-wrap items-center gap-3">
-        {textSizes.map((size) => (
+        {TEXT_SIZES.map((size) => (
           <Button key={size} size={size}>
             <HugeiconsIcon icon={PlusSignIcon} data-icon="inline-start" />
             New meeting
@@ -183,7 +183,7 @@ const Showcase = () => (
         ))}
       </div>
       <div className="flex flex-wrap items-center gap-3">
-        {iconSizes.map((size) => (
+        {ICON_SIZES.map((size) => (
           <Button
             key={size}
             variant="outline"
@@ -197,7 +197,3 @@ const Showcase = () => (
     </section>
   </>
 );
-
-export const Route = createFileRoute("/_app/")({
-  component: Showcase,
-});

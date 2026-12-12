@@ -3,7 +3,7 @@ import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 
 import { App } from "@/app";
-import { AuthProvider } from "@/components/auth-provider";
+import { AuthProvider } from "@/modules/auth/components/auth-provider";
 
 import "@/index.css";
 

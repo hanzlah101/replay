@@ -1,8 +1,6 @@
 import { HugeiconsIcon } from "@hugeicons/react";
 import type { IconSvgElement } from "@hugeicons/react";
-import { createFormHook, useSelector } from "@tanstack/react-form";
-import { cn } from "cn";
-import { useState } from "react";
+import { useSelector } from "@tanstack/react-form";
 import type { ComponentProps, ReactNode } from "react";
 
 import { Button } from "@/components/ui/button";
@@ -20,19 +18,13 @@ import {
   InputGroupInput,
 } from "@/components/ui/input-group";
 import { PasswordField } from "@/components/ui/password-field";
-import type { FormErrors } from "@/lib/clerk";
-import {
-  fieldContext,
-  formContext,
-  useFieldContext,
-  useFormContext,
-} from "@/lib/form-context";
+import { useFieldContext, useFormContext } from "@/hooks/use-app-form";
+import { cn } from "@/lib/utils";
 
-// Field and form components read their state from TanStack Form's store
-// through context, so call sites only pass what is specific to them (label,
-// type, autocomplete). `Field` (ui/field.tsx) reads validity and submission
-// state itself, and Base UI wires the label, description and error to the
-// control, so the only props a control needs here are its value and events.
+// Render these inside `form.AppForm` / `form.AppField` (`useAppForm`). They read
+// value, validity and submission state from TanStack Form through context, and
+// Base UI wires each label, description and error to its control, so call
+// sites pass only what is specific to them (label, type, autocomplete).
 
 type InputProps = Omit<
   ComponentProps<typeof Input>,
@@ -53,7 +45,7 @@ interface FieldShellProps {
 }
 
 /** Label, control, description, then the field's error. */
-const InputField = ({
+const FormField = ({
   label,
   description,
   labelAction,
@@ -87,21 +79,21 @@ const InputField = ({
   );
 };
 
-type TextFieldProps = InputProps &
+type TextFormFieldProps = InputProps &
   FieldShellProps & {
     /** A leading icon, shown in an input group addon. */
     icon?: IconSvgElement;
   };
 
-const TextField = ({
+const TextFormField = ({
   label,
   description,
   labelAction,
   icon,
   variant,
   ...props
-}: TextFieldProps) => (
-  <InputField label={label} description={description} labelAction={labelAction}>
+}: TextFormFieldProps) => (
+  <FormField label={label} description={description} labelAction={labelAction}>
     {(control) =>
       icon === undefined ? (
         <Input variant={variant} {...control} {...props} />
@@ -114,7 +106,7 @@ const TextField = ({
         </InputGroup>
       )
     }
-  </InputField>
+  </FormField>
 );
 
 const PasswordFormField = ({
@@ -122,21 +114,10 @@ const PasswordFormField = ({
   description,
   labelAction,
   ...props
-}: Omit<TextFieldProps, "type" | "icon" | "variant">) => (
-  <InputField label={label} description={description} labelAction={labelAction}>
+}: Omit<TextFormFieldProps, "type" | "icon" | "variant">) => (
+  <FormField label={label} description={description} labelAction={labelAction}>
     {(control) => <PasswordField {...control} {...props} />}
-  </InputField>
-);
-
-const CodeField = (props: Omit<TextFieldProps, "type">) => (
-  <TextField
-    type="text"
-    inputMode="numeric"
-    autoComplete="one-time-code"
-    maxLength={6}
-    variant="code"
-    {...props}
-  />
+  </FormField>
 );
 
 /**
@@ -164,7 +145,18 @@ const Form = ({
   );
 };
 
-const SubmitButton = (
+/** Errors that belong to the whole form, such as a failed request. */
+const FormError = () => {
+  const form = useFormContext();
+  const message = useSelector(form.store, (state) => {
+    const error: unknown = state.errorMap.onSubmit;
+    return typeof error === "string" ? error : undefined;
+  });
+
+  return <FormAlert message={message} />;
+};
+
+const FormSubmit = (
   props: Omit<ComponentProps<typeof Button>, "type" | "loading">
 ) => {
   const form = useFormContext();
@@ -181,54 +173,4 @@ const SubmitButton = (
   );
 };
 
-/** Asks for a new verification code; a failure shows as a form error. */
-const ResendButton = ({
-  send,
-}: {
-  send: () => Promise<FormErrors<string> | undefined>;
-}) => {
-  const form = useFormContext();
-  const [sending, setSending] = useState(false);
-  const resend = async () => {
-    setSending(true);
-    form.setErrorMap({ onSubmit: await send() });
-    setSending(false);
-  };
-
-  return (
-    <Button
-      type="button"
-      variant="link-muted"
-      loading={sending}
-      onClick={() => {
-        void resend();
-      }}
-    >
-      Resend code
-    </Button>
-  );
-};
-
-/** Errors that belong to the whole form, such as a failed request. */
-const FormError = () => {
-  const form = useFormContext();
-  const message = useSelector(form.store, (state) => {
-    const error: unknown = state.errorMap.onSubmit;
-    return typeof error === "string" ? error : undefined;
-  });
-
-  return <FormAlert message={message} />;
-};
-
-const { useAppForm } = createFormHook({
-  fieldComponents: {
-    CodeField,
-    PasswordField: PasswordFormField,
-    TextField,
-  },
-  fieldContext,
-  formComponents: { Form, FormError, ResendButton, SubmitButton },
-  formContext,
-});
-
-export { useAppForm };
+export { Form, FormError, FormSubmit, PasswordFormField, TextFormField };

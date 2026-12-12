@@ -2,13 +2,17 @@ import { useClerk } from "@clerk/react";
 import { useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
 
-import { GithubIcon, GoogleIcon, LinkedinIcon } from "@/components/brand-icons";
+import { GithubIcon } from "@/components/icons/github";
+import { GoogleIcon } from "@/components/icons/google";
+import { LinkedinIcon } from "@/components/icons/linkedin";
 import { Button } from "@/components/ui/button";
 import { FieldSeparator, FormAlert } from "@/components/ui/field";
-import { formErrors, goHome, signInWithBrowser } from "@/lib/clerk";
-import type { SocialStrategy } from "@/lib/clerk";
+import { formErrors } from "@/modules/auth/lib/errors";
+import { goHome } from "@/modules/auth/lib/navigation";
+import { signInWithBrowser } from "@/modules/auth/lib/social-sign-in";
+import type { SocialStrategy } from "@/modules/auth/lib/social-sign-in";
 
-const providers = [
+const SOCIAL_PROVIDERS = [
   { Icon: GoogleIcon, label: "Google", strategy: "oauth_google" },
   { Icon: GithubIcon, label: "GitHub", strategy: "oauth_github" },
   { Icon: LinkedinIcon, label: "LinkedIn", strategy: "oauth_linkedin_oidc" },
@@ -46,7 +50,7 @@ export const SocialSignIn = () => {
     <div className="flex flex-col gap-8">
       <div>
         <div className="grid grid-cols-3 gap-3">
-          {providers.map(({ Icon, label, strategy }) => (
+          {SOCIAL_PROVIDERS.map(({ Icon, label, strategy }) => (
             <Button
               key={strategy}
               variant="outline"
