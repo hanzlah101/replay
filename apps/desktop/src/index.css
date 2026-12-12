@@ -82,6 +82,9 @@
   /* Inputs: a faint drop outside, a faint well inside. */
   --shadow-input:
     0 1px 2px 0 oklch(0 0 0 / 0.04), inset 0 1px 1px 0 oklch(0 0 0 / 0.03);
+  /* Dialogs: lifted well off the page. */
+  --shadow-overlay:
+    0 24px 48px -12px oklch(0 0 0 / 0.22), 0 8px 16px -8px oklch(0 0 0 / 0.1);
 
   /* Spinner: one tick per bar (12, see spinner.tsx), like the native macOS activity indicator. */
   --animate-spinner: spinner 0.7s steps(12, end) infinite;
