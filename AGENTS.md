@@ -9,6 +9,7 @@ Working memory for AI agents in this repo. This file holds the broad scope, not 
 > "Every meeting, to go. Notes, recap video and Jira tickets, cooked on your laptop."
 
 - It captures meeting audio from the user's own computer. No bot joins the call.
+- The host starts a meeting now or schedules it, and picks the organization members in it. Members get the recording and its summary even if they missed the call, and the host can add people afterwards.
 - It transcribes live, on-device, with "Me" (mic) and "Them" (meeting audio) labels.
 - The user types rough notes during the meeting.
 - After the meeting it produces three outputs:
@@ -16,16 +17,16 @@ Working memory for AI agents in this repo. This file holds the broad scope, not 
   2. **Recap video**: a 60–90 second highlight video with burned-in subtitles and narrated title cards, assembled from real clips (not AI-generated video).
   3. **Jira tickets**: action items checked against the transcript, deduplicated against existing issues, and sent only after the user approves them.
 
-Target users: engineers, PMs and analysts in standups, planning and client calls; also finance and compliance teams that cannot send meeting data to cloud AI.
+Target users: engineers, PMs and analysts in standups, planning and client calls.
 
 ## Principles (hard constraints)
 
-- **Private:** audio, transcripts and notes never leave the device. Network calls are limited to Clerk (sign-in), our own API (`apps/web`) for organization-shared metadata such as meeting titles and times, the one-time speech model download from Hugging Face (nothing is sent), and approved ticket content sent to Jira. Never send audio, transcripts or notes to the API.
-- **On-device AI only:** speech-to-text, LLM and text-to-speech run locally on open models. No paid AI API, ever ($0 AI cost).
+- **Shared with the meeting's members only:** a meeting's recording is uploaded to private storage (Cloudflare R2) and summarized by Gemini, so its members can get both. Only members see a meeting; the bucket is never public, and clients get short-lived presigned URLs. The names of a meeting's invited members go to Gemini with the recording, so the summary can name owners as they were addressed. Transcripts and notes stay on the device. Network calls are limited to Clerk (sign-in), our own API (`apps/web`), R2 (the recording, through presigned URLs), the one-time speech model download from Hugging Face (nothing is sent), and approved ticket content sent to Jira. (This replaced the original "audio never leaves the device, on-device AI only" rule, by the owner's decision.)
+- **AI:** meeting summaries come from Gemini through the Vercel AI SDK, on the server only (the key never reaches the desktop app). Live transcription and the later features still aim to run locally on open models.
 - **Agentic but supervised:** the agent verifies evidence, rejects hallucinated items, retries invalid output, deduplicates, and waits for human approval before acting.
-- **Consent:** show a recording indicator and a consent banner; offer a consent message to paste into the meeting chat; allow deleting raw audio/video after processing.
+- **Consent:** show a recording indicator and a consent banner; offer a consent message to paste into the meeting chat; allow deleting raw audio/video after processing. The local recording is deleted once it's uploaded.
 - **Resilient pipeline:** each stage caches its output, so a failed stage can be retried without redoing earlier stages.
-- **Hardware target:** Apple Silicon Mac with 16 GB RAM. The LLM runs after the meeting, not during, so it does not compete with live transcription.
+- **Hardware target:** Apple Silicon Mac with 16 GB RAM, macOS 15 or later (ScreenCaptureKit records the microphone from macOS 15). The LLM runs after the meeting, not during, so it does not compete with live transcription.
 
 ## Non-goals (MVP)
 
@@ -42,6 +43,11 @@ Capture (mic + meeting audio/video, separate streams) → live local transcripti
 - Server: `apps/web`, a TanStack Start app that serves the landing page (empty for now) and the API (oRPC at `/api/rpc`). It stores organization data in Postgres through Drizzle. See the Server section.
 - Candidate building blocks: whisper.cpp / faster-whisper (STT), Silero VAD, Ollama with a 4–8B Gemma/Qwen-class model (LLM), Kokoro (TTS), FFmpeg (video), SQLite (storage), Jira Cloud REST API (tickets).
 - How these are hosted (Rust crates, sidecar binaries, or a local Python service) is still open. Decide per milestone and record the decision here.
+- Recording (decided): ScreenCaptureKit through the `screencapturekit` crate, mixed and encoded to AAC with macOS's `afconvert`. See the Recording section.
+- Storage (decided): Cloudflare R2 through its S3 API, signed with `aws4fetch`.
+- Summaries (decided): Gemini (`gemini-flash-latest`) through the Vercel AI SDK (`ai` 7 + `@ai-sdk/google`), from the recording itself.
+- Spoken recap (decided): Gemini 3.8 Flash TTS (`gemini-3.8-flash-tts`, voice `Charon`) through `generateSpeech`, on the server with the same `GEMINI_API_KEY`. No local TTS fallback.
+- Waveform player (decided): wavesurfer.js 8, drawn from peaks stored with the meeting, so the audio isn't fetched (the R2 bucket has no CORS rule) until it plays.
 - Speech model (decided): whisper.cpp's `ggml-large-v3-turbo-q8_0.bin` (874 MB), downloaded once during onboarding into `<app data>/models/`. See `src-tauri/src/speech_model.rs`.
 
 ## Milestones
@@ -62,7 +68,7 @@ apps/desktop/          Tauri v2 + React 19 + Vite + TypeScript
 apps/web/              TanStack Start: landing page and API (port 3001)
   drizzle/             SQL migrations from drizzle-kit, committed
   src/routes/          index (landing), api/rpc.$.ts (oRPC handler)
-  src/server/          server only: env, db (client, schema), orpc.ts (protectedOS), router.ts (AppRouter), modules/<name>/{<name>.schemas.ts, <name>.router.ts}
+  src/server/          server only: env, db (client, schema), orpc.ts (protectedOS, clerk), router.ts (AppRouter), storage.ts (R2), modules/<name>/{<name>.schemas.ts, <name>.router.ts}; meetings also has meetings.summary.ts (Gemini)
 ```
 
 ### Desktop source layout
@@ -81,7 +87,7 @@ src/
     permissions.tsx      blocks until the microphone and screen & system audio recording are granted
     speech-model.tsx     blocks until the Whisper model is downloaded and checked
     (auth)/              route.tsx = requireGuest + AuthLayout; sign-in, sign-up, forgot-password
-    (app)/               route.tsx = requireOrganization + AppLayout; index (meetings)
+    (app)/               route.tsx = requireOrganization + AppLayout; index (meetings), meetings/$id (one meeting)
     create-organization.tsx  requireSession; create or pick an organization
   modules/
     auth/
@@ -90,11 +96,13 @@ src/
       pages/             one component per route; picks the step (e.g. password, then second factor)
       components/        one form per file, plus layout, provider and shared fields
       lib/               plain logic, no React: Clerk loading, guards, Clerk error mapping, second factor, social sign-in
-    common/components/   app shell (app-layout), splash, art panel, tile fan
+    common/components/   root layout (window drag strip), app shell (app-layout), splash, art panel, tile fan
+    common/hooks/        use-is-fullscreen (the toolbar drops the window controls' gap in full screen)
     common/lib/          orpc.ts (API client: `api`, `orpc` query helpers), query-client.ts
-    meetings/            home: the organization's meetings as cards (infinite scroll), or an empty state; the new-meeting dialog; the toolbar's search box and its provider (in AppLayout)
+    meetings/            pages/ load data and hand it to a view in components/ (meetings-view, meeting-view), so views render from props alone. Home: live banner, an "Up next" rail and past meetings as rows grouped by day (infinite scroll), with the search box in its header; the meeting page: header and host actions, the recording's status panel, the waveform player (hooks/use-meeting-player.ts) with topic chapters, the summary, outcomes and people; the new, edit, share and cancel dialogs; the search provider (in AppLayout, so the query survives a visit to a meeting); lib/recorder.ts wraps the Rust recording commands and runs start and finish in the background; lib/format.ts and lib/topics.ts are plain helpers with `node:test` tests
     onboarding/          welcome, permissions and speech model pages; lib/ wraps the Rust permission and model commands, the model download store and the guards
     organizations/       create-organization page, its form and the list of existing memberships
+    billing/             the subscribe dialog (Clerk's `<PricingTable for="organization" />`), shown by AppLayout
   components/
     ui/                  shadcn / Base UI primitives, and form.tsx (fields bound to TanStack Form)
     icons/               brand marks, one per file
@@ -117,6 +125,7 @@ Commands (run from the repo root):
 - `bun run build` — run every app's `build` script
 - `bun check` / `bun fix` — Ultracite (Oxlint + Oxfmt) lint and format
 - `bun typecheck` — TypeScript, root scripts and every app
+- `bun test` — unit tests (`*.test.ts`, `node:test`), from `apps/web` or `apps/desktop`
 - `cargo clippy` / `cargo fmt` — Rust, from `apps/desktop/src-tauri`
 - `bun run db:generate` / `db:migrate` / `db:studio` — Drizzle, from `apps/web`. Change `src/server/db/schema.ts`, then generate a migration (`--name <what>`) and commit it.
 
@@ -141,6 +150,16 @@ All paths below are in `apps/desktop`.
 - **Plists:** `src-tauri/Info.plist` holds `NSMicrophoneUsageDescription` (Tauri embeds it in dev builds too). `src-tauri/Entitlements.plist` adds `com.apple.security.device.audio-input`, which a signed build's hardened runtime needs.
 - **Dev builds:** `tauri dev` runs an unbundled binary, so macOS asks for and lists the permissions under the terminal that started it, not Replay. Reset with `tccutil reset Microphone` / `tccutil reset ScreenCapture`.
 
+## Recording
+
+All paths below are in `apps/desktop`.
+
+- **Capture:** `src-tauri/src/recorder.rs` opens one ScreenCaptureKit stream (macOS 15+) that delivers the microphone ("Me") and the system audio ("Them", 48 kHz, excluding Replay's own sound) as two outputs. Each goes to its own float WAV in `<app data>/recordings/<meeting id>/`, aligned on the buffers' timestamps; a gap longer than 50 ms is filled with silence. Video frames are 2×2 at 1 fps and dropped.
+- **Stop:** `stop_recording` resamples a track that isn't 48 kHz (`afconvert`), mixes both into one mono track, encodes it to AAC at 32 kbps (`audio.m4a`, about 14 MB an hour), writes `waveform.json` (the length and up to 1000 loudness peaks, 0–1, scaled to the 95th percentile and square-rooted so speech fills the height) and deletes the WAVs. `upload_recording` PUTs the file to a presigned URL from Rust (no CORS) and returns the waveform; `discard_recording` deletes the folder once the server has confirmed the upload, so a failed upload can be retried. `recording_state` says whether this Mac is recording a meeting, holds a saved recording, or neither. One recording at a time.
+- **Webview:** `src/modules/meetings/lib/recorder.ts` runs start (record, then `meetings.start`) and finish (stop, `meetings.end`, `meetings.uploadUrl`, upload, `meetings.uploaded` with the waveform, discard) in the background, in one store per meeting read with `useMeetingActivity()`. Finish skips the steps already done, so retrying after a failure picks up where it stopped. The meeting page polls every 3 s while a meeting is live or processing.
+- **Host only:** whoever created the meeting records it on their Mac. Members see its status and get the audio and summary afterwards.
+- **Auto-start:** `hooks/use-auto-start.ts` (mounted in `AppLayout`) starts the host's next scheduled meeting at its time with the same `startMeeting` as the Start button, and says so in a toast. Only while the app is open, at most `AUTO_START_GRACE_MS` (10 min, `meetings.constants.ts`) late, never while another of theirs is live, and never again after a failed start (Start retries). The scheduled panel says when it will start by itself.
+
 ## Auth
 
 Clerk handles sign-in. All paths below are in `apps/desktop`.
@@ -149,9 +168,10 @@ Clerk handles sign-in. All paths below are in `apps/desktop`.
 - **Provider:** `src/modules/auth/components/auth-provider.tsx` loads Clerk once with `initClerk({ telemetry: false })` and wraps the app in `ClerkProvider` (shadcn theme from `@clerk/ui`). It shows the splash while loading and an error if Clerk can't connect. Use `@clerk/react` hooks and components (`useAuth`, `useUser`, `<Show>`) anywhere below it. The signed-in header (`modules/common/components/app-layout.tsx`) holds the `OrganizationSwitcher` and the `UserButton`.
 - **Screens:** custom sign-in (password, then a second factor), sign-up (email code) and password reset on Clerk's Core 3 hooks (`useSignIn` / `useSignUp`), in `src/modules/auth/`. Clerk's prebuilt `<SignIn>` isn't used.
 - **Keys:** `apps/desktop/.env.local` (git-ignored, written by `bunx clerk@latest init` / `env pull`) holds `VITE_CLERK_PUBLISHABLE_KEY`. `src-tauri/build.rs` embeds it at compile time. `CLERK_SECRET_KEY` belongs only in `apps/web/.env.local` (see `apps/web/.env.example`), never in the desktop app.
-- **Network allowlist:** the CSP in `tauri.conf.json` and the `http:default` scope in `capabilities/default.json` allow only Clerk's development host (`*.clerk.accounts.dev`). The `http:default` scope also allows the local API (`http://localhost:3001`). For production, add the production Clerk host to both, and the API's host to the scope (and set `VITE_API_URL`).
+- **Network allowlist:** the CSP in `tauri.conf.json` and the `http:default` scope in `capabilities/default.json` allow only Clerk's development host (`*.clerk.accounts.dev`). The `http:default` scope also allows the local API (`http://localhost:3001`). The CSP's `media-src` allows `*.r2.cloudflarestorage.com`, so the meeting page plays recordings from presigned URLs. For production, add the production Clerk host to both, and the API's host to the scope (and set `VITE_API_URL`).
 - **Social sign-in** (Google, GitHub, LinkedIn): providers refuse the webview, so `modules/auth/lib/social-sign-in.ts` runs Clerk's native OAuth flow through the system browser. `src-tauri/src/oauth.rs` (`sign_in_with_browser`) opens the provider and listens on `127.0.0.1:1422/oauth-callback` for Clerk's redirect; the `rotating_token_nonce` it returns completes the sign-in, and a new user's sign-in transfers to a sign-up. A production instance must allowlist that URL (Dashboard → Native applications).
 - **Organizations:** every user works inside one. Organizations are on with "membership required" (`force_organization_selection`), so a session without an active organization is _pending_ (task `choose-organization`): `clerk.session` is set but `isSignedIn` is false. The guards in `modules/auth/lib/guards.ts` read `session` and `organization`. `(app)` needs both, `/create-organization` needs a session, and `(auth)` needs no session. `App` reruns them when either ID changes. `goHome` and `taskUrls` send a pending session to `/create-organization`. Returning users keep their last active organization. The switcher's "Create organization" opens our page; managing members uses Clerk's modal. Clerk is the source of truth for organizations and members; our database stores only their IDs.
+- **Billing:** Replay is paid only: $20 a month per organization, everyone in it included, through Clerk Billing (organization billing on; plan `replay`, `REPLAY_PLAN = "org:replay"` in `apps/web/src/server/modules/billing/billing.constants.ts`; Clerk's automatic free plan `free_org` is hidden). Without the plan (`has({ plan: REPLAY_PLAN })`, from the session token's claims), `AppLayout` shows the home page's skeleton under `SubscribeDialog`, which can't be closed, and fetches nothing. There an admin (`org:sys_billing:manage`) subscribes in Clerk's checkout drawer; anyone else is told to ask an admin or switch organizations. When `useSubscription` sees the plan active, the dialog reloads the session so the token carries it, and the app opens. `App`'s Clerk listener also compares `isSubscribed`, so cached data is dropped when the plan changes. The dialog isn't modal in Base UI's sense, because a modal dialog would make Clerk's checkout drawer (portaled outside it) inert. Cancelling and invoices live in the organization profile's Billing tab (Clerk's). The development instance uses Clerk's shared test gateway (card 4242 4242 4242 4242); production needs a Stripe account connected in the dashboard. Checkout loads Stripe in the webview, so the CSP allows `js.stripe.com`, `hooks.stripe.com`, `api.stripe.com`, `m.stripe.network` and `*.stripe.com` images.
 - **Limits:** magic links don't work.
 - **Clerk app:** `app_3NLlPEbGE1ue8qJgPDMmQbHrdnY` (development instance only so far).
 
@@ -160,11 +180,14 @@ Clerk handles sign-in. All paths below are in `apps/desktop`.
 All paths below are in `apps/web`.
 
 - **Stack:** TanStack Start (Vite), oRPC (`RPCHandler` at `/api/rpc`), Drizzle with `postgres-js`, `snake_case` columns. Postgres 18 runs in Docker (`compose.yaml` at the repo root, `postgres:18.2-alpine3.23`); IDs default to Postgres's native `uuidv7()`.
-- **Env:** `src/server/env.ts` validates `DATABASE_URL`, `VITE_CLERK_PUBLISHABLE_KEY` and `CLERK_SECRET_KEY` with zod. `vite.config.ts` and `drizzle.config.ts` load `.env` / `.env.local` with Vite's `loadEnv`, because `bun run` doesn't pass env files to Node tools. `src/server/**` never reaches a browser bundle (Start's import protection), except `*.schemas.ts`.
-- **Auth:** every procedure but public ones uses `protectedOS` (`src/server/orpc.ts`). The desktop sends its Clerk session token as a bearer token; Clerk's `authenticateRequest` verifies it. A procedure reads and writes only the token's active organization (`context.organizationId`), never an organization the client names.
+- **Env:** `src/server/env.ts` validates `DATABASE_URL`, `VITE_CLERK_PUBLISHABLE_KEY`, `CLERK_SECRET_KEY`, `GEMINI_API_KEY` and the R2 settings (`R2_ENDPOINT`, `R2_BUCKET`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`) with zod; see `.env.example`. `vite.config.ts` and `drizzle.config.ts` load `.env` / `.env.local` with Vite's `loadEnv`, because `bun run` doesn't pass env files to Node tools. `src/server/**` never reaches a browser bundle (Start's import protection), except `*.schemas.ts`.
+- **Auth:** every procedure but public ones uses `protectedOS` (`src/server/orpc.ts`). The desktop sends its Clerk session token as a bearer token; Clerk's `authenticateRequest` verifies it. It also requires the organization's Replay plan (`has({ plan: REPLAY_PLAN })`) and otherwise throws `PAYMENT_REQUIRED` (402); the desktop's oRPC client then reloads the Clerk session, so the app shows the subscribe dialog. A procedure reads and writes only the token's active organization (`context.organizationId`), never an organization the client names.
 - **Desktop client:** `modules/common/lib/orpc.ts` sends requests through `tauri-plugin-http` (Rust, so no CORS) to `VITE_API_URL` (default `http://localhost:3001`). Its type comes from `AppRouter`, so desktop's `tsc` also typechecks the server code.
-- **Lists:** paginate with a keyset cursor, not offsets. `meetings.list` orders by ID (UUIDv7, so newest first), returns `{ items, nextCursor, total }` (`total` counts every match, across pages) and takes `cursor` and an optional title `query` (case-insensitive `ILIKE`, wildcards escaped). The desktop reads it with `useInfiniteQuery` and loads the next page when a trigger under the grid scrolls near view.
-- **Search:** the toolbar's search box (`MeetingSearch`) updates on every keystroke; the list searches for the value debounced by `SEARCH_DEBOUNCE_MS` and keeps the previous results on screen while the next ones load.
+- **Meetings:** a meeting moves scheduled → live → processing → ready (or failed, when the summary couldn't be written); only a scheduled one can be cancelled. `meeting_members` lists who can see it: the host (`createdBy`) and everyone they added, each checked against Clerk to be in the organization. Every procedure finds the meeting only if the caller is a member (otherwise `NOT_FOUND`), and only the host can update, cancel, start, end or upload. Title and time change only while it's scheduled; members change any time before it's cancelled. Status moves are conditional updates, so two racing calls can't both make the same move.
+- **Audio:** the bucket is private. `src/server/storage.ts` signs requests to R2's S3 API with `aws4fetch` (region `auto`): `meetings.uploadUrl` returns a presigned PUT (1 h) for `<org>/meetings/<id>.m4a`, `meetings.uploaded` checks the object exists (HEAD) before recording its key, and stores the waveform in `meetings.waveform` (jsonb), and `meetings.get` returns a presigned GET (6 h) as `audioUrl`. The bucket needs no CORS rule: uploads go through Rust and the `<audio>` element doesn't need CORS.
+- **Summary:** after the upload, `meetings.summary.ts` sends the recording to Gemini's Files API (`uploadFile`) and asks `gemini-flash-latest` for schema-checked notes, then marks the meeting ready or failed. The stored shape (`MeetingSummary`) is `spokenLanguage`, `overview`, `topics` (title, points, start), `decisions`, `actionItems` (task, owner, due, moment) and `openQuestions`; each moment is seconds into the recording, or null. The prompt follows Gemini's guidance: XML-tagged system instructions, the audio first and the task last. Notes are always in English whatever was spoken; a decision or action item needs an explicit commitment; owners and due dates only as said, never guessed from the invite list; timestamps are `MM:SS` and are dropped when past the recording's end (`meetings.timestamps.ts`). The model-facing zod schema is ordered for generation (overview last), since `@ai-sdk/google` sends it as `responseJsonSchema`. The model also writes `narration`, a 60–150 word script for the ear (not stored); Gemini TTS reads it and the WAV goes to `<org>/meetings/<id>.narration.wav`, its key in `meetings.narrationKey` and its outline in `meetings.narrationWaveform` (`meetings.waveform.ts` reads the WAV the way the recorder measures peaks), and `meetings.get` returns a presigned `narrationUrl`. A failed narration only logs: the meeting is still marked ready, without one. The meeting page ends with a Recap section (`meeting-recap.tsx`) that plays it on its own waveform; `useMeetingPlayer` lets one player play at a time, so either pauses the other. It runs in the server process, not a queue: a restart mid-summary leaves the meeting processing. `meetings.retrySummary` tries a failed one again.
+- **Lists:** both show only the caller's meetings, take an optional title `query` (case-insensitive `ILIKE`, wildcards escaped) and return `MeetingListItem`s (overview, length, a 28-bar outline, member IDs). `meetings.upcoming` returns live then scheduled meetings, soonest first (at most 50). `meetings.list` returns the rest, newest first by `coalesce(started_at, scheduled_for)` then ID, paginated with a keyset cursor `{ at, id }`, not offsets, as `{ items, nextCursor, total }` (`total` counts every match, across pages). The desktop reads them in `useMeetingLists`: upcoming polls while one is live, the past list (`useInfiniteQuery`) polls while one is processing and loads the next page when a trigger under it scrolls near view.
+- **Search:** the home page's search box (`MeetingSearch`) updates on every keystroke; the list searches for the value debounced by `SEARCH_DEBOUNCE_MS` and keeps the previous results on screen while the next ones load.
 - **OAuth:** social sign-in stays on the desktop's loopback listener (`127.0.0.1:1422`), the standard for native apps. The web app is not in that flow.
 
 ## UI
@@ -183,5 +206,15 @@ All paths below are in `apps/desktop/src`.
   - Busy buttons use the `loading` prop: it shows the spinner, keeps the width and the accessible name, and blocks presses.
 - **Spinner** (`components/ui/spinner.tsx`): macOS-style bars turning in steps. The bar count in `spinner.tsx` must match `steps(...)` in `--animate-spinner` (currently 12 bars, 0.7 s per turn). It inherits `currentColor` and takes a size class.
 - **Icons:** Hugeicons (`@hugeicons/react` + `@hugeicons/core-free-icons`). A Vite plugin (`vite.config.ts`) rewrites icon imports to per-icon modules, so only icons in use are bundled. Brand marks are SVG components in `components/icons/`, colored with `--brand-*` tokens. Inside a button, mark icons `data-icon="inline-start"` or `"inline-end"` so padding adjusts. Icon-only buttons need an `aria-label`.
-- **Motion:** animate only in response to the user (hover, press, open); the spinner and the skeleton pulse are the exceptions. Loading lists show skeletons that match the real item's size (see `MeetingCardSkeleton`, which shares `MeetingCardFrame` with `MeetingCard`), not a spinner. Respect `motion-reduce`.
-- **Cards and dialogs:** `Card` uses the outline button's surface (gradient, inset ring, `shadow-skeuo`). `Dialog` floats on `shadow-overlay` over a `scrim` backdrop.
+- **Motion:** animate only in response to the user (hover, press, open); the spinner and the skeleton pulse are the exceptions. Loading lists show skeletons that match the real item's size (see `MeetingRowSkeleton`, which shares its columns with `MeetingRow`), not a spinner. Respect `motion-reduce`.
+- **Title bar:** the window hides its title bar (`titleBarStyle: "Overlay"`); the traffic lights float over the app toolbar, which leaves room for them and is a `data-tauri-drag-region`. Screens without a toolbar get a fixed drag strip from `RootLayout`. Dragging needs `core:window:allow-start-dragging`.
+- **Browser surfaces:** `accent-color`, `caret-color` and `::selection` follow the primary; no overscroll bounce.
+- **Player:** wavesurfer draws in a shadow root; its hover line and label are styled through `.waveform ::part(...)` in `index.css`. Canvas colors are read from hidden elements' text color and reapplied when the theme class changes. Space plays and pauses anywhere outside a control.
+- **Cards and dialogs:** `Card` (`size` default, `sm`, or `flush` for edge-to-edge row lists) uses the outline button's surface (gradient, inset ring, `shadow-skeuo`). `Dialog` floats on `shadow-overlay` over a `scrim` backdrop. The popup is a column capped at the window's height: `DialogHeader` and `DialogFooter` stay put and only `DialogBody` (a fading `ScrollArea`) scrolls. A dialog form puts its `<Form id>` in the body and its `FormSubmit form={id}` in the footer.
+- **Checkbox:** an input-like well that fills with the primary gradient (faded in on `before:`, `shadow-check`) and draws its tick in; unchecking only fades the tick.
+- **Toasts:** Base UI Toast (`components/ui/toast.tsx`): one `toastManager`, mounted by `ToastProvider` in `main.tsx`, bottom right, above dialogs. `FormAlert` (and so `FormError`) shows a form's or request's error as an error toast instead of inline, so it's seen wherever the form has scrolled; it renders nothing and closes its toast when the form goes away. Field errors stay under their fields.
+- **Copy:** never name the AI vendor on screen (Gemini, Google): the UI says "the agent". The "Google" sign-in button is the only exception.
+- **Easing:** `--ease-out` in `index.css` replaces Tailwind's default with a strong curve (`cubic-bezier(0.23, 1, 0.32, 1)`); never `ease-in` on UI.
+- **Scrolling lists:** `ScrollArea` (Base UI) fades its edges where content hides past them (the `scroll-fade` utility in `index.css`); `variant="inset"` frames a list. Cap it with `max-h-*`.
+- **Form motion:** `FormReveal` opens or closes a form row (height and margin together); `FormSubmit` slides between labels when its text changes. `style` may set CSS custom properties (`src/css-properties.d.ts`) for classes like `w-(--name-w)`.
+- **Dates:** `DateTimePicker` (`components/ui/date-time-picker.tsx`) and `Calendar` are React Aria Components styled like the rest: a segmented input (type or arrow-key each part) with a calendar button, and a popover holding the calendar, a time field and Done. `DateTimeFormField` binds one to a `datetime-local` string field. `DialogContent` wraps its body in React Aria's `UNSAFE_PortalProvider`, so React Aria overlays render into the dialog (its focus trap and outside-press handling count them as inside), and the body scrolls instead of the popup so they aren't clipped.
