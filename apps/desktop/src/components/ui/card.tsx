@@ -2,17 +2,21 @@ import type { ComponentProps } from "react";
 
 import { cn } from "@/lib/utils";
 
-/** A raised surface with the outline button's look: a soft gradient, an inset ring and a skeuomorphic shadow. */
+/**
+ * A raised surface with the outline button's look: a soft gradient, an inset
+ * ring and a skeuomorphic shadow. `size="flush"` drops the padding, for a
+ * list whose rows run edge to edge and pad themselves.
+ */
 const Card = ({
   className,
   size = "default",
   ...props
-}: ComponentProps<"div"> & { size?: "default" | "sm" }) => (
+}: ComponentProps<"div"> & { size?: "default" | "sm" | "flush" }) => (
   <div
     data-slot="card"
     data-size={size}
     className={cn(
-      "group/card from-background to-muted/60 text-card-foreground shadow-skeuo inset-ring-border dark:from-input/40 dark:to-input/15 flex flex-col gap-(--card-spacing) overflow-hidden rounded-xl bg-linear-to-b/oklab py-(--card-spacing) text-sm inset-ring [--card-spacing:--spacing(4)] has-data-[slot=card-footer]:pb-0 data-[size=sm]:[--card-spacing:--spacing(3)]",
+      "group/card from-background to-muted/60 text-card-foreground shadow-skeuo inset-ring-border dark:from-input/40 dark:to-input/15 flex flex-col gap-(--card-spacing) overflow-hidden rounded-xl bg-linear-to-b/oklab py-(--card-spacing) text-sm inset-ring [--card-spacing:--spacing(4)] has-data-[slot=card-footer]:pb-0 data-[size=flush]:[--card-spacing:--spacing(0)] data-[size=sm]:[--card-spacing:--spacing(3)]",
       className
     )}
     {...props}

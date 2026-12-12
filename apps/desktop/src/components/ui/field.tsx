@@ -6,10 +6,12 @@ import { useSelector } from "@tanstack/react-form";
 import { cva } from "class-variance-authority";
 import type { VariantProps } from "class-variance-authority";
 import { AnimatePresence, MotionConfig, motion } from "motion/react";
+import { useEffect } from "react";
 import type { ComponentProps, ReactNode } from "react";
 
 import { Label } from "@/components/ui/label";
 import { Separator } from "@/components/ui/separator";
+import { toastManager } from "@/components/ui/toast";
 import { useFieldContext } from "@/hooks/use-app-form";
 import { cn } from "@/lib/utils";
 
@@ -288,41 +290,36 @@ const FieldError = ({ className }: { className?: string }) => {
 };
 
 /**
- * An error for the whole form, such as a failed request. It animates like a
- * field error; `margin` is the space it opens above itself.
+ * An error for the whole form, such as a failed request, shown as a toast so
+ * it's seen wherever the form has scrolled to. Renders nothing. A new message,
+ * or a new `attempt` with the same message, shows it again; the toast closes
+ * when the form goes away.
  */
 const FormAlert = ({
   message,
-  margin = "1.5rem",
+  attempt,
 }: {
   message: string | undefined;
-  margin?: string;
-}) => (
-  <MotionConfig reducedMotion="user">
-    <AnimatePresence initial={false}>
-      {message === undefined || message === "" ? null : (
-        <motion.div
-          key="form-alert"
-          className="overflow-hidden"
-          {...reveal(margin)}
-        >
-          <AnimatePresence mode="wait" initial={false}>
-            <motion.div
-              key={message}
-              role="alert"
-              data-slot="form-alert"
-              className="bg-destructive/8 text-destructive flex items-start gap-1.5 rounded-lg px-3 py-2.5 text-sm"
-              {...swap}
-            >
-              {errorIcon}
-              {message}
-            </motion.div>
-          </AnimatePresence>
-        </motion.div>
-      )}
-    </AnimatePresence>
-  </MotionConfig>
-);
+  attempt?: number;
+}) => {
+  useEffect(() => {
+    // The attempt makes a repeated failure a new toast.
+    const id =
+      message === undefined || message === ""
+        ? undefined
+        : toastManager.add({
+            data: { attempt },
+            title: message,
+            type: "error",
+          });
+    return () => {
+      if (id !== undefined) {
+        toastManager.close(id);
+      }
+    };
+  }, [message, attempt]);
+  return null;
+};
 
 export {
   Field,

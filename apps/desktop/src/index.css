@@ -86,6 +86,13 @@
   --shadow-overlay:
     0 24px 48px -12px oklch(0 0 0 / 0.22), 0 8px 16px -8px oklch(0 0 0 / 0.1);
 
+  /* A checked checkbox: a crisp drop and a top highlight, lighter than a button's. */
+  --shadow-check:
+    0 1px 2px 0 oklch(0 0 0 / 0.14), inset 0 1px 0 0 oklch(1 0 0 / 0.24);
+
+  /* Strong ease-out for UI: moves at once, settles softly. Replaces Tailwind's weak default. */
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+
   /* Spinner: one tick per bar (12, see spinner.tsx), like the native macOS activity indicator. */
   --animate-spinner: spinner 0.7s steps(12, end) infinite;
   /* Progress bar of unknown length: a short bar sweeps across the track. */
@@ -203,6 +210,15 @@
   html {
     @apply font-sans;
     font-optical-sizing: auto;
+    /* What the browser draws follows the brand too: native controls, the
+       text cursor and selected text. */
+    accent-color: var(--primary);
+    caret-color: var(--primary);
+    /* A desktop window doesn't rubber-band like a web page. */
+    overscroll-behavior: none;
+  }
+  ::selection {
+    background-color: color-mix(in oklab, var(--primary) 24%, transparent);
   }
   h1,
   h2,
@@ -229,4 +245,37 @@
   ::view-transition-new(*) {
     animation: none !important;
   }
+}
+
+/* The meeting player's waveform (wavesurfer.js) draws inside a shadow root
+   and exposes these parts. The plugin sets the hover line's color inline,
+   hence !important. */
+.waveform ::part(hover) {
+  border-left-color: color-mix(
+    in oklab,
+    var(--foreground) 55%,
+    transparent
+  ) !important;
+}
+.waveform ::part(hover-label) {
+  margin: 0 0.25rem;
+  border-radius: var(--radius-sm);
+  background-color: var(--foreground);
+  padding: 0.125rem 0.375rem;
+  color: var(--background);
+  font-size: 0.6875rem;
+  font-variant-numeric: tabular-nums;
+  line-height: 1rem;
+}
+
+/* Scroll areas fade out at an edge while more content hides past it. Base UI
+   sets the overflow distances on the viewport; the fade grows with them up to 1.5rem. */
+@utility scroll-fade {
+  mask-image: linear-gradient(
+    to bottom,
+    transparent,
+    black min(1.5rem, var(--scroll-area-overflow-y-start, 0px)),
+    black calc(100% - min(1.5rem, var(--scroll-area-overflow-y-end, 0px))),
+    transparent
+  );
 }
