@@ -106,16 +106,17 @@ export const PermissionsPage = () => {
     );
   };
 
-  // macOS shows its prompt once; after that, only System Settings can grant it.
+  // Always ask macOS first: it prompts only when it has no answer on record
+  // (first run, or after `tccutil reset`), and asking is what lists Replay in
+  // System Settings. Once asked, only System Settings can grant it, so open it.
   const allowScreen = async () => {
     await run("screen", async () => {
+      await requestScreen();
       if (screenRequested) {
         await openPrivacySettings("screen");
-        return;
       }
       markScreenRequested();
       setScreenRequested(true);
-      await requestScreen();
     });
   };
 
