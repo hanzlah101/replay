@@ -1,0 +1,221 @@
+import { ComputerVideoIcon, Mic01Icon } from "@hugeicons/core-free-icons";
+import { useNavigate } from "@tanstack/react-router";
+import { useEffect, useState } from "react";
+
+import signInArt from "@/assets/auth/sign-in.webp";
+import logoTile from "@/assets/logo-tile.svg";
+import { Button } from "@/components/ui/button";
+import { FormAlert } from "@/components/ui/field";
+import { ArtPanel } from "@/modules/common/components/art-panel";
+import { PermissionRow } from "@/modules/onboarding/components/permission-row";
+import {
+  hasRequestedScreen,
+  markScreenRequested,
+} from "@/modules/onboarding/lib/onboarding";
+import {
+  getPermissions,
+  hasPermissions,
+  openPrivacySettings,
+  relaunch,
+  requestMicrophone,
+  requestScreen,
+} from "@/modules/onboarding/lib/permissions";
+import type {
+  Permissions,
+  PrivacyPane,
+} from "@/modules/onboarding/lib/permissions";
+import {
+  ADVANCE_DELAY_MS,
+  PERMISSIONS_POLL_MS,
+} from "@/modules/onboarding/onboarding.constants";
+
+const sameAccess = (a: Permissions, b: Permissions) =>
+  a.microphone === b.microphone && a.screen === b.screen;
+
+/**
+ * Replay can't record without the microphone and Screen & System Audio
+ * Recording, so this screen blocks until both are on. It rechecks while the
+ * user is in System Settings and moves on by itself once both are granted.
+ */
+export const PermissionsPage = () => {
+  const navigate = useNavigate();
+  const [permissions, setPermissions] = useState<Permissions>();
+  const [screenRequested, setScreenRequested] = useState(hasRequestedScreen);
+  const [pending, setPending] = useState<PrivacyPane>();
+  const [error, setError] = useState<string>();
+  const isReady = permissions !== undefined && hasPermissions(permissions);
+
+  useEffect(() => {
+    let isActive = true;
+    const check = async () => {
+      const next = await getPermissions();
+      if (isActive) {
+        setPermissions((current) =>
+          current !== undefined && sameAccess(current, next) ? current : next
+        );
+      }
+    };
+    void check();
+    const timer = setInterval(() => {
+      void check();
+    }, PERMISSIONS_POLL_MS);
+    return () => {
+      isActive = false;
+      clearInterval(timer);
+    };
+  }, []);
+
+  // The root guard sends the user on: to sign-in, their organization or home.
+  const goOn = async () => {
+    await navigate({ replace: true, to: "/", viewTransition: true });
+  };
+
+  // Hold both checkmarks on screen for a moment, then move on.
+  useEffect(() => {
+    const timer = isReady
+      ? setTimeout(() => {
+          void navigate({ replace: true, to: "/", viewTransition: true });
+        }, ADVANCE_DELAY_MS)
+      : undefined;
+    return () => {
+      clearTimeout(timer);
+    };
+  }, [isReady, navigate]);
+
+  const run = async (pane: PrivacyPane, action: () => Promise<unknown>) => {
+    setPending(pane);
+    setError(undefined);
+    try {
+      await action();
+      setPermissions(await getPermissions());
+    } catch (error_) {
+      setError(String(error_));
+    }
+    setPending(undefined);
+  };
+
+  if (permissions === undefined) {
+    return null;
+  }
+
+  const allowMicrophone = async () => {
+    await run("microphone", async () =>
+      permissions.microphone === "undetermined"
+        ? await requestMicrophone()
+        : await openPrivacySettings("microphone")
+    );
+  };
+
+  // macOS shows its prompt once; after that, only System Settings can grant it.
+  const allowScreen = async () => {
+    await run("screen", async () => {
+      if (screenRequested) {
+        await openPrivacySettings("screen");
+        return;
+      }
+      markScreenRequested();
+      setScreenRequested(true);
+      await requestScreen();
+    });
+  };
+
+  return (
+    <main className="grid min-h-svh lg:grid-cols-2">
+      <ArtPanel
+        art={signInArt}
+        title="Two switches, and you're set."
+        body="Replay hears you through the microphone and the call through system audio, so both sides land in the transcript."
+      />
+      <section className="flex flex-col items-center justify-center px-6 py-12">
+        <div className="flex w-full max-w-lg flex-col gap-8">
+          <img src={logoTile} alt="" className="size-12" />
+          <div className="flex flex-col gap-1.5">
+            <h1 className="text-2xl font-semibold tracking-tight">
+              Let Replay hear your meetings
+            </h1>
+            <p className="text-muted-foreground text-sm text-pretty">
+              Replay needs both to record. They&rsquo;re used only while you
+              record, and the audio never leaves your Mac.
+            </p>
+          </div>
+          <ul className="flex flex-col gap-3">
+            <PermissionRow
+              icon={Mic01Icon}
+              title="Microphone"
+              description="Your side of the call."
+              granted={permissions.microphone === "granted"}
+              action={
+                <Button
+                  variant={
+                    permissions.microphone === "undetermined"
+                      ? "default"
+                      : "outline"
+                  }
+                  loading={pending === "microphone"}
+                  onClick={() => {
+                    void allowMicrophone();
+                  }}
+                >
+                  {permissions.microphone === "undetermined"
+                    ? "Allow"
+                    : "Open Settings"}
+                </Button>
+              }
+              hint={
+                permissions.microphone === "denied"
+                  ? "Microphone access is off. In System Settings, turn on Replay under Privacy & Security → Microphone."
+                  : undefined
+              }
+            />
+            <PermissionRow
+              icon={ComputerVideoIcon}
+              title="Screen & System Audio Recording"
+              description="Their side of the call, and recap clips."
+              granted={permissions.screen === "granted"}
+              action={
+                <Button
+                  variant={screenRequested ? "outline" : "default"}
+                  loading={pending === "screen"}
+                  onClick={() => {
+                    void allowScreen();
+                  }}
+                >
+                  {screenRequested ? "Open Settings" : "Allow"}
+                </Button>
+              }
+              hint={
+                screenRequested ? (
+                  <>
+                    Turn on Replay under Screen &amp; System Audio Recording.
+                    macOS applies it after a restart:{" "}
+                    <Button
+                      variant="link"
+                      size="xs"
+                      onClick={() => {
+                        void relaunch();
+                      }}
+                    >
+                      relaunch Replay
+                    </Button>
+                    .
+                  </>
+                ) : undefined
+              }
+            />
+          </ul>
+          <FormAlert message={error} />
+          <Button
+            size="xl"
+            className="w-full"
+            disabled={!isReady}
+            onClick={() => {
+              void goOn();
+            }}
+          >
+            {isReady ? "All set" : "Continue"}
+          </Button>
+        </div>
+      </section>
+    </main>
+  );
+};
