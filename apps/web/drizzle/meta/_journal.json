@@ -1,0 +1,20 @@
+{
+  "version": "7",
+  "dialect": "postgresql",
+  "entries": [
+    {
+      "idx": 0,
+      "version": "7",
+      "when": 1797048192225,
+      "tag": "0000_create_meetings",
+      "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1797051748167,
+      "tag": "0001_meetings_by_organization_and_id",
+      "breakpoints": true
+    }
+  ]
+}
