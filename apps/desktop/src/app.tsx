@@ -15,6 +15,7 @@ import {
 import { useTheme } from "next-themes";
 import type { ComponentProps, ComponentType } from "react";
 
+import { AuthControls } from "@/components/auth-controls";
 import { Button } from "@/components/ui/button";
 import { Spinner } from "@/components/ui/spinner";
 
@@ -102,16 +103,19 @@ export const App = () => {
             index.css.
           </p>
         </div>
-        <Button
-          variant="outline"
-          size="icon"
-          aria-label={dark ? "Switch to light theme" : "Switch to dark theme"}
-          onClick={() => {
-            setTheme(dark ? "light" : "dark");
-          }}
-        >
-          {dark ? <SunIcon /> : <MoonIcon />}
-        </Button>
+        <div className="flex items-center gap-2">
+          <AuthControls />
+          <Button
+            variant="outline"
+            size="icon"
+            aria-label={dark ? "Switch to light theme" : "Switch to dark theme"}
+            onClick={() => {
+              setTheme(dark ? "light" : "dark");
+            }}
+          >
+            {dark ? <SunIcon /> : <MoonIcon />}
+          </Button>
+        </div>
       </header>
 
       <section aria-labelledby="variants" className="flex flex-col gap-4">
