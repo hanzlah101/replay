@@ -21,7 +21,7 @@ Target users: engineers, PMs and analysts in standups, planning and client calls
 
 ## Principles (hard constraints)
 
-- **Shared with the meeting's members only:** a meeting's recording is uploaded to private storage (Cloudflare R2) and summarized by Gemini, so its members can get both. Only members see a meeting; the bucket is never public, and clients get short-lived presigned URLs. The names of a meeting's invited members go to Gemini with the recording, so the summary can name owners as they were addressed. Transcripts and notes stay on the device. Network calls are limited to Clerk (sign-in), our own API (`apps/web`), R2 (the recording, through presigned URLs), the one-time speech model download from Hugging Face (nothing is sent), and approved ticket content sent to Jira. (This replaced the original "audio never leaves the device, on-device AI only" rule, by the owner's decision.)
+- **Shared with the meeting's members only:** a meeting's recording is uploaded to private storage (Cloudflare R2) and summarized by Gemini, so its members can get both. Only members see a meeting; the bucket is never public, and clients get short-lived presigned URLs. The names of a meeting's invited members go to Gemini with the recording, so the summary can name owners as they were addressed. Transcripts and notes stay on the device. Network calls are limited to Clerk (sign-in), our own API (`apps/web`), R2 (the recording, through presigned URLs), and approved ticket content sent to Jira. (This replaced the original "audio never leaves the device, on-device AI only" rule, by the owner's decision.)
 - **AI:** meeting summaries come from Gemini through the Vercel AI SDK, on the server only (the key never reaches the desktop app). Live transcription and the later features still aim to run locally on open models.
 - **Agentic but supervised:** the agent verifies evidence, rejects hallucinated items, retries invalid output, deduplicates, and waits for human approval before acting.
 - **Consent:** show a recording indicator and a consent banner; offer a consent message to paste into the meeting chat; allow deleting raw audio/video after processing. The local recording is deleted once it's uploaded.
@@ -48,7 +48,7 @@ Capture (mic + meeting audio/video, separate streams) → live local transcripti
 - Summaries (decided): Gemini (`gemini-flash-latest`) through the Vercel AI SDK (`ai` 7 + `@ai-sdk/google`), from the recording itself.
 - Spoken recap (decided): Gemini 3.8 Flash TTS (`gemini-3.8-flash-tts`, voice `Charon`) through `generateSpeech`, on the server with the same `GEMINI_API_KEY`. No local TTS fallback.
 - Waveform player (decided): wavesurfer.js 8, drawn from peaks stored with the meeting, so the audio isn't fetched (the R2 bucket has no CORS rule) until it plays.
-- Speech model (decided): whisper.cpp's `ggml-large-v3-turbo-q8_0.bin` (874 MB), downloaded once during onboarding into `<app data>/models/`. See `src-tauri/src/speech_model.rs`.
+- Speech model: none yet. Onboarding used to download whisper.cpp's `ggml-large-v3-turbo-q8_0.bin` (874 MB) into `<app data>/models/`, but nothing read it, so the step was removed. M2 brings a model back together with the transcription that uses it; an older install may still hold the file.
 
 ## Milestones
 
@@ -90,7 +90,6 @@ src/
     __root.tsx           requireSetup: welcome screens on first run, then recording permissions, before anything else
     welcome.tsx          first run only: what Replay does
     permissions.tsx      blocks until the microphone and screen & system audio recording are granted
-    speech-model.tsx     blocks until the Whisper model is downloaded and checked
     (auth)/              route.tsx = requireGuest + AuthLayout; sign-in, sign-up, forgot-password
     (app)/               route.tsx = requireOrganization + AppLayout; index (meetings), meetings/$id (one meeting)
     create-organization.tsx  requireSession; create or pick an organization
@@ -105,7 +104,7 @@ src/
     common/hooks/        use-is-fullscreen (on macOS the toolbar drops the window controls' gap in full screen)
     common/lib/          orpc.ts (API client: `api`, `orpc` query helpers), query-client.ts
     meetings/            pages/ load data and hand it to a view in components/ (meetings-view, meeting-view), so views render from props alone. Home: live banner, an "Up next" rail and past meetings as rows grouped by day (infinite scroll), with the search box in its header; the meeting page: header and host actions, the recording's status panel, the waveform player (hooks/use-meeting-player.ts) with topic chapters, the summary, outcomes and people; the new, edit, share and cancel dialogs; the search provider (in AppLayout, so the query survives a visit to a meeting); lib/recorder.ts wraps the Rust recording commands and runs start and finish in the background; lib/format.ts and lib/topics.ts are plain helpers with `node:test` tests
-    onboarding/          welcome, permissions and speech model pages; lib/ wraps the Rust permission and model commands, the model download store and the guards
+    onboarding/          welcome and permissions pages; lib/ wraps the Rust permission commands and holds the guards
     organizations/       create-organization page, its form and the list of existing memberships
     billing/             the subscribe dialog (Clerk's `<PricingTable for="organization" />`), shown by AppLayout
   components/
@@ -149,9 +148,8 @@ Commands (run from the repo root):
 
 All paths below are in `apps/desktop`.
 
-- **Order:** welcome (first run on this computer, flag `onboarded` in localStorage) → permissions → speech model → sign-in → organization → app. The root guard (`src/modules/onboarding/lib/guards.ts`) checks permissions on every navigation, and `App` reruns it when the window regains focus, so access revoked in System Settings later sends a signed-in user back to `/permissions`. That screen polls every second and moves on by itself once both are granted.
+- **Order:** welcome (first run on this computer, flag `onboarded` in localStorage) → permissions → sign-in → organization → app. The root guard (`src/modules/onboarding/lib/guards.ts`) checks permissions on every navigation, and `App` reruns it when the window regains focus, so access revoked in System Settings later sends a signed-in user back to `/permissions`. That screen polls every second and moves on by itself once both are granted.
 - **Permissions:** the microphone ("Me") and, on macOS, Screen & System Audio Recording ("Them" and the recap clips). No camera. Windows never prompts a desktop app, but Settings can switch the microphone off for it (then it records silence): `permissions.rs` reads the three switches under `CapabilityAccessManager\ConsentStore\microphone` in the registry (device, user, `NonPackaged` desktop apps; no value means on) and reports `denied` if any is off, and the screen links to `ms-settings:privacy-microphone`. System audio needs no permission on Windows, and Linux has neither, so those report granted and the screen shows only the microphone row on Windows and never on Linux. On macOS, `src-tauri/src/permissions.rs` reads them through AVFoundation and CoreGraphics and opens the right System Settings pane. macOS can't tell "never asked" from "denied" for screen recording and shows its prompt only once, so the webview remembers having asked (`screen-recording-requested`); after that the button opens System Settings too. It still asks macOS first every time: that prompts again after a `tccutil reset` (which the flag can't see) and is what lists the app in System Settings. A screen recording grant only applies after a restart (`relaunch` command, or macOS's own "Quit & Reopen").
-- **Speech model:** `src-tauri/src/speech_model.rs` downloads whisper.cpp's large-v3-turbo (8-bit, 874 MB) from a pinned Hugging Face revision into `<app data>/models/`. It writes to a `.part` file, resumes it with an HTTP range request, and renames it into place only after its SHA-256 matches, so a file at the final path is the checked model (`speech_model_status` checks its size). The download runs on its own task: a second `download_speech_model` call (a reloaded page) joins it and takes over the progress channel. The root guard sends anyone without the model to `/speech-model`, which starts the download by itself and moves on when it's ready. In the webview, `lib/speech-model.ts` holds one download app-wide; read it with `useSpeechModel()`. Changing the model means a new URL, size and hash together.
 - **Plists:** `src-tauri/Info.plist` holds `NSMicrophoneUsageDescription` (Tauri embeds it in dev builds too). `src-tauri/Entitlements.plist` adds `com.apple.security.device.audio-input`, which a signed build's hardened runtime needs.
 - **Dev builds:** `tauri dev` runs an unbundled binary, so macOS asks for and lists the permissions under the terminal that started it, not Replay. Reset with `tccutil reset Microphone` / `tccutil reset ScreenCapture`.
 

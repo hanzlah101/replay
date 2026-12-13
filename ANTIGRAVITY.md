@@ -28,7 +28,7 @@ Commits `5266ac1`, `e47dbc8`, `9d0677e`, `ee3c83b`.
 
 ### 04 · Speech model setup
 
-Added a resumable Whisper model download to onboarding. The [downloader](apps/desktop/src-tauri/src/speech_model.rs) checks the SHA-256 digest before moving the file into place. Live transcription remains open.
+Added a resumable Whisper model download to onboarding. The downloader (`speech_model.rs`) checked the SHA-256 digest before moving the file into place. Nothing read the model, so the step was removed after v0.2.0. Live transcription remains open.
 
 Commits `b6df105`, `80f6cc5`.
 

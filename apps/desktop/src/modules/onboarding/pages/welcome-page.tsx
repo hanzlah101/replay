@@ -23,7 +23,7 @@ const STEPS = [
   {
     art: signInArt,
     caption: {
-      body: "Replay listens from your computer and writes a live transcript, with you as Me and everyone else as Them.",
+      body: "Replay records the call from your computer: your microphone and the meeting's sound. Nothing joins the call.",
       title: "Every meeting, to go.",
     },
     icon: Mic01Icon,
@@ -43,7 +43,7 @@ const STEPS = [
   {
     art: forgotPasswordArt,
     caption: {
-      body: "Transcripts and notes stay on this computer. The recording and its summary go only to the people in the meeting.",
+      body: "The recording and its summary go only to the people in the meeting. Nobody else in your organization can find it.",
       title: "Your meetings stay yours.",
     },
     icon: SquareLock02Icon,

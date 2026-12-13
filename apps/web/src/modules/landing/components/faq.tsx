@@ -42,7 +42,7 @@ const QUESTIONS: { answer: ReactNode; question: string }[] = [
   },
   {
     answer:
-      "If your computer asks, you let Replay use the microphone and the meeting's sound. Then it downloads its speech model once (874 MB). After that you sign in, and create or join your organization.",
+      "If your computer asks, you let Replay use the microphone and the meeting's sound. Then you sign in, and create or join your organization.",
     question: "What happens the first time I open it?",
   },
   {
