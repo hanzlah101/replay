@@ -152,53 +152,44 @@ export const InstallCommand = ({ id }: { id?: string }) => {
       value={os}
     >
       <div className="surface overflow-hidden rounded-2xl">
-        <div className="border-line border-b p-2">
-          <Tabs.List
-            aria-label="Your operating system"
-            className="bg-fg/4 ring-line relative z-0 inline-flex rounded-xl p-1 ring-1 ring-inset"
-          >
-            {OS_ORDER.map((option) => {
-              const { icon: OsIcon, name } = PLATFORMS[option];
-              return (
-                <Tabs.Tab
-                  className="text-muted-foreground hover:text-fg data-active:text-fg focus-visible:ring-ring/40 flex h-8 items-center gap-2 rounded-lg px-3 text-sm font-medium transition-colors outline-none focus-visible:ring-3"
-                  key={option}
-                  value={option}
-                >
-                  <OsIcon className="size-4 shrink-0" />
-                  {name}
-                </Tabs.Tab>
-              );
-            })}
-            <Tabs.Indicator
-              className="surface absolute top-(--active-tab-top) left-(--active-tab-left) -z-10 h-(--active-tab-height) w-(--active-tab-width) rounded-lg transition-all duration-300 ease-out motion-reduce:transition-none"
-              renderBeforeHydration
-            />
-          </Tabs.List>
-        </div>
-        {OS_ORDER.map((option) => (
-          <Tabs.Panel key={option} value={option}>
-            {/* Fades in on a switch, never on load: the page must show it
-                before hydration. */}
-            <motion.div
-              animate={{ filter: "blur(0px)", opacity: 1 }}
-              className="flex h-14 items-center gap-3 pr-2 pl-5"
-              initial={
-                chosenOs === null ? false : { filter: "blur(2px)", opacity: 0 }
-              }
-              transition={{ duration: 0.25, ease: [0.23, 1, 0.32, 1] }}
-            >
-              <span
-                aria-hidden
-                className="text-faint font-mono text-sm select-none"
+        <Tabs.List
+          aria-label="Your operating system"
+          className="border-line relative flex gap-6 border-b px-5"
+        >
+          {OS_ORDER.map((option) => {
+            const { icon: OsIcon, name } = PLATFORMS[option];
+            return (
+              <Tabs.Tab
+                className="text-muted-foreground hover:text-fg data-active:text-fg focus-visible:ring-ring/40 flex h-11 items-center gap-2 rounded-sm text-sm font-medium transition-colors outline-none focus-visible:ring-3"
+                key={option}
+                value={option}
               >
-                {option === "windows" ? ">" : "$"}
-              </span>
-              <code className="no-scrollbar text-fg min-w-0 flex-1 overflow-x-auto [mask-image:linear-gradient(to_right,black_85%,transparent)] font-mono text-sm whitespace-nowrap">
-                {PLATFORMS[option].command}
-              </code>
-              <CopyButton text={PLATFORMS[option].command} />
-            </motion.div>
+                <OsIcon className="size-4 shrink-0" />
+                {name}
+              </Tabs.Tab>
+            );
+          })}
+          <Tabs.Indicator
+            className="bg-fg absolute -bottom-px left-(--active-tab-left) h-0.5 w-(--active-tab-width) rounded-full transition-all duration-300 ease-out motion-reduce:transition-none"
+            renderBeforeHydration
+          />
+        </Tabs.List>
+        {OS_ORDER.map((option) => (
+          <Tabs.Panel
+            className="flex h-14 items-center gap-3 pr-2 pl-5"
+            key={option}
+            value={option}
+          >
+            <span
+              aria-hidden
+              className="text-faint font-mono text-sm select-none"
+            >
+              {option === "windows" ? ">" : "$"}
+            </span>
+            <code className="no-scrollbar text-fg min-w-0 flex-1 overflow-x-auto [mask-image:linear-gradient(to_right,black_85%,transparent)] font-mono text-sm whitespace-nowrap">
+              {PLATFORMS[option].command}
+            </code>
+            <CopyButton text={PLATFORMS[option].command} />
           </Tabs.Panel>
         ))}
       </div>

@@ -91,14 +91,10 @@ export const WindowsIcon = (props: SVGProps<SVGSVGElement>) => (
   </svg>
 );
 
-// A penguin in profile, Linux's usual stand-in, drawn for this page.
+// A terminal prompt: Linux has no single mark of its own across distros.
 export const LinuxIcon = (props: SVGProps<SVGSVGElement>) => (
-  <svg aria-hidden fill="currentColor" viewBox="0 0 24 24" {...props}>
-    <path
-      clipRule="evenodd"
-      d="M8.4 20.5c-1.6 0-2.7-1.1-2.4-2.6L7.5 11C8 7 9.7 3 13.4 3 15.7 3 17 4.6 17 6.6c0 .4 0 .8-.1 1.2l2.6 1.1-2.7.9c.4 2.4 1.3 4.6 1.3 7.1 0 2.3-1.7 3.6-4.4 3.6H8.4Zm5.8-15.3a.9.9 0 1 0 0 1.8.9.9 0 0 0 0-1.8Zm1.7 6.3c.6 1.8 1 3.4 1 5 0 1.8-1.1 2.9-2.8 2.9-1 0-1.8-.4-2.3-1.2 2.2-.9 3.7-3.5 4.1-6.7Z"
-      fillRule="evenodd"
-    />
-    <path d="M7.5 20.2h7.2c.7 0 1.1.4 1.1.9s-.4.9-1.1.9H7.5c-.7 0-1.1-.4-1.1-.9s.4-.9 1.1-.9Z" />
-  </svg>
+  <Icon {...props}>
+    <rect height="16" rx="3" width="18" x="3" y="4" />
+    <path d="m7.5 9.5 2.5 2.5-2.5 2.5M12.5 15h4" />
+  </Icon>
 );
