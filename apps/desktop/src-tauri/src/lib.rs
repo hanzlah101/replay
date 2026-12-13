@@ -6,6 +6,17 @@ mod speech_model;
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     tauri::Builder::default()
+        // The webview's OS, for the few places the UI differs (`IS_MACOS` in
+        // `src/lib/platform.ts`). Not read from the user agent: WebKitGTK can
+        // present itself as Safari on macOS.
+        .plugin(
+            tauri::plugin::Builder::<_, ()>::new("platform")
+                .js_init_script(format!(
+                    "window.__REPLAY_OS__ = {:?};",
+                    std::env::consts::OS
+                ))
+                .build(),
+        )
         // Clerk's requests go through Rust: webview cookies don't work on the
         // tauri:// origin. The store keeps the session across restarts.
         .plugin(tauri_plugin_http::init())
