@@ -1,7 +1,13 @@
 name: Release desktop
 
-# A version tag (v0.1.0) builds the Apple Silicon app and publishes it as a
-# GitHub release. Builds are ad-hoc signed, not notarized.
+# A version tag (v0.2.0) builds Replay for macOS (Apple silicon), Windows and
+# Linux, and publishes one GitHub release with every installer. The release
+# starts as a draft and is published only once every build has uploaded, so
+# the site's /download/<id> (GitHub's latest release) never points at a
+# release missing a platform. Nothing is notarized or signed by Apple or
+# Microsoft: the install commands on the site download the files without the
+# warnings. macOS builds carry a free self-signed identity, so permissions
+# survive updates.
 on:
   push:
     tags: ["v*"]
@@ -10,8 +16,60 @@ permissions:
   contents: write
 
 jobs:
-  macos:
-    runs-on: macos-latest
+  create-release:
+    runs-on: ubuntu-latest
+    outputs:
+      release-id: ${{ steps.create.outputs.id }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Check the version matches the tag
+        run: |
+          version=$(jq -r .version apps/desktop/src-tauri/tauri.conf.json)
+          if [ "v$version" != "$GITHUB_REF_NAME" ]; then
+            echo "tauri.conf.json says $version, the tag is $GITHUB_REF_NAME"; exit 1
+          fi
+
+      - name: Create a draft release
+        id: create
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          SITE: https://${{ vars.API_HOST }}
+        run: |
+          body=$(cat <<NOTES
+          Replay for macOS (Apple silicon, macOS 15 or later), Windows (64-bit Windows 10 or 11) and Linux (64-bit x86).
+
+          Install it with one command, which downloads the right file below without the warnings an unsigned download gets:
+
+          - macOS and Linux, in a terminal: \`curl -fsSL $SITE/install.sh | sh\`
+          - Windows, in PowerShell: \`irm $SITE/install.ps1 | iex\`
+          NOTES
+          )
+          id=$(gh api "repos/$GITHUB_REPOSITORY/releases" \
+            -f tag_name="$GITHUB_REF_NAME" \
+            -f name="Replay $GITHUB_REF_NAME" \
+            -f body="$body" \
+            -F draft=true \
+            --jq .id)
+          echo "id=$id" >> "$GITHUB_OUTPUT"
+
+  build:
+    needs: create-release
+    name: Build (${{ matrix.name }})
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: macOS
+            os: macos-latest
+            target: aarch64-apple-darwin
+          - name: Windows
+            os: windows-latest
+            target: x86_64-pc-windows-msvc
+          - name: Linux
+            os: ubuntu-22.04
+            target: x86_64-unknown-linux-gnu
+    runs-on: ${{ matrix.os }}
     env:
       # Both public: the publishable key and the API's address end up in the app.
       VITE_CLERK_PUBLISHABLE_KEY: ${{ vars.VITE_CLERK_PUBLISHABLE_KEY }}
@@ -23,18 +81,54 @@ jobs:
           bun-version-file: package.json
       - uses: dtolnay/rust-toolchain@stable
         with:
-          targets: aarch64-apple-darwin
+          targets: ${{ matrix.target }}
       - uses: Swatinem/rust-cache@v2
         with:
           workspaces: apps/desktop/src-tauri
+          key: ${{ matrix.target }}
+      # WebKitGTK, ALSA (cpal builds against it), and the GStreamer plugins
+      # the AppImage bundles so the webview can play recordings.
+      - name: Install Linux dependencies
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libwebkit2gtk-4.1-dev libayatana-appindicator3-dev librsvg2-dev patchelf libasound2-dev gstreamer1.0-plugins-base gstreamer1.0-plugins-good gstreamer1.0-libav
       - run: bun install --frozen-lockfile
 
-      - name: Check the version matches the tag
+      # macOS ties the microphone and Screen & System Audio Recording grants
+      # to the app's code signature. Ad-hoc signing names the app by a hash of
+      # each build, so every update looked like a new app and lost both. A
+      # self-signed certificate (free) gives every release the same identity.
+      # Tauri only resolves Apple-issued names from APPLE_CERTIFICATE, so the
+      # certificate goes into a keychain here and its hash becomes
+      # APPLE_SIGNING_IDENTITY. Without the secrets: ad-hoc, with a warning.
+      - name: Import the macOS signing certificate
+        if: runner.os == 'macOS'
+        env:
+          CERTIFICATE: ${{ secrets.MACOS_SIGNING_CERTIFICATE }}
+          CERTIFICATE_PASSWORD: ${{ secrets.MACOS_SIGNING_CERTIFICATE_PASSWORD }}
         run: |
-          version=$(jq -r .version apps/desktop/src-tauri/tauri.conf.json)
-          if [ "v$version" != "$GITHUB_REF_NAME" ]; then
-            echo "tauri.conf.json says $version, the tag is $GITHUB_REF_NAME"; exit 1
+          if [ -z "$CERTIFICATE" ]; then
+            echo "::warning::No MACOS_SIGNING_CERTIFICATE secret: ad-hoc signing, so macOS asks for permissions again after every update."
+            exit 0
           fi
+          keychain="$RUNNER_TEMP/signing.keychain-db"
+          password=$(openssl rand -hex 16)
+          echo "$CERTIFICATE" | base64 --decode > "$RUNNER_TEMP/signing.p12"
+          security create-keychain -p "$password" "$keychain"
+          security set-keychain-settings -lut 21600 "$keychain"
+          security unlock-keychain -p "$password" "$keychain"
+          security import "$RUNNER_TEMP/signing.p12" -k "$keychain" -P "$CERTIFICATE_PASSWORD" -T /usr/bin/codesign
+          rm "$RUNNER_TEMP/signing.p12"
+          security set-key-partition-list -S apple-tool:,apple:,codesign: -s -k "$password" "$keychain" > /dev/null
+          security list-keychains -d user -s "$keychain" $(security list-keychains -d user | tr -d '"')
+          # Self-signed, so not "valid" (-v): list it anyway and sign by hash.
+          identity=$(security find-identity -p codesigning "$keychain" | awk '/^ *1\)/ {print $2; exit}')
+          if [ -z "$identity" ]; then
+            echo "::error::No code-signing identity in MACOS_SIGNING_CERTIFICATE"
+            exit 1
+          fi
+          echo "APPLE_SIGNING_IDENTITY=$identity" >> "$GITHUB_ENV"
 
       - uses: tauri-apps/tauri-action@v0
         env:
@@ -42,13 +136,17 @@ jobs:
         with:
           projectPath: apps/desktop
           tauriScript: bun tauri
-          args: --target aarch64-apple-darwin
-          tagName: ${{ github.ref_name }}
-          releaseName: Replay ${{ github.ref_name }}
-          # Not a prerelease: the site's /download asks GitHub for the latest
-          # release, which skips prereleases.
-          prerelease: false
-          releaseBody: |
-            Replay for Apple Silicon Macs on macOS 15 or later.
+          args: --target ${{ matrix.target }}
+          releaseId: ${{ needs.create-release.outputs.release-id }}
 
-            This build isn't notarized. After moving Replay to Applications, open it once, then go to System Settings → Privacy & Security and choose **Open Anyway**.
+  publish-release:
+    needs: [create-release, build]
+    runs-on: ubuntu-latest
+    steps:
+      # Not a prerelease: the site's /download/<id> asks GitHub for the latest
+      # release, which skips drafts and prereleases.
+      - name: Publish the release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          RELEASE_ID: ${{ needs.create-release.outputs.release-id }}
+        run: gh api -X PATCH "repos/$GITHUB_REPOSITORY/releases/$RELEASE_ID" -F draft=false
