@@ -26,7 +26,7 @@ export const SignUpPage = () => {
   return (
     <>
       <AuthHeading title="Create your account">
-        Notes, recaps and tickets from every meeting, made on your computer.
+        Notes and recaps from every meeting, made on your computer.
       </AuthHeading>
       <SocialSignIn />
       <SignUpForm />

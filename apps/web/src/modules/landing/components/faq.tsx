@@ -57,7 +57,7 @@ const QUESTIONS: { answer: ReactNode; question: string }[] = [
   },
   {
     answer:
-      "A live transcript on your computer with you and them labelled, your typed notes expanded with what was said, a 60–90 second recap video cut from the real recording, and Jira tickets that are sent only after you approve them.",
+      "A live transcript on your computer with you and them labelled, your typed notes expanded with what was said, and a 60–90 second recap video cut from the real recording.",
     question: "What's coming next?",
   },
 ];

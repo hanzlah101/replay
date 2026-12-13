@@ -36,8 +36,7 @@ export const SignInPage = () => {
   return (
     <>
       <AuthHeading title="Sign in to Replay">
-        Welcome back. Your notes, recaps and tickets are right where you left
-        them.
+        Welcome back. Your notes and recaps are right where you left them.
       </AuthHeading>
       <SocialSignIn />
       <SignInForm />

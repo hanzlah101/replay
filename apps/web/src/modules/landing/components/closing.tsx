@@ -84,7 +84,9 @@ export const Closing = () => {
             ))}
           </ul>
         </nav>
-        <p className="text-faint text-sm">© 2026 Replay. Made for Macs.</p>
+        <p className="text-faint text-sm">
+          © 2026 Replay. Made for Mac, Windows and Linux.
+        </p>
       </footer>
     </div>
   );
