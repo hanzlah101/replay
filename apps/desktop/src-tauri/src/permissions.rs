@@ -16,8 +16,8 @@ use tauri::AppHandle;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "lowercase")]
-// Linux grants everything, so it never builds the other two.
-#[cfg_attr(target_os = "linux", allow(dead_code))]
+// Only macOS can report "never asked"; Linux grants everything.
+#[cfg_attr(not(target_os = "macos"), allow(dead_code))]
 pub enum Access {
     Granted,
     /// Turned off, or blocked by a device profile: only System Settings can
