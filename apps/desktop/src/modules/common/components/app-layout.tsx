@@ -4,6 +4,7 @@ import { Link, Outlet } from "@tanstack/react-router";
 
 import logoTile from "@/assets/logo-tile.svg";
 import { ThemeToggle } from "@/components/theme-toggle";
+import { IS_MACOS } from "@/lib/platform";
 import { SubscribeDialog } from "@/modules/billing/components/subscribe-dialog";
 import { useIsFullscreen } from "@/modules/common/hooks/use-is-fullscreen";
 import { MeetingSearchProvider } from "@/modules/meetings/components/meeting-search-provider";
@@ -16,9 +17,10 @@ const CLOCK_MS = 60_000;
 
 /**
  * The signed-in shell: one toolbar that is also the window's title bar, over
- * the page. The window controls float at its left, so it leaves room for
- * them (except in full screen, where macOS hides them), and dragging any
- * empty part of it moves the window. While it's open, the user's scheduled
+ * the page. On macOS the window controls float at its left, so it leaves
+ * room for them (except in full screen, where macOS hides them), and dragging
+ * any empty part of it moves the window. Windows and Linux keep their own
+ * title bar above it. While it's open, the user's scheduled
  * meetings start by themselves at their time.
  *
  * An organization without the Replay plan sees the home page loading under
@@ -26,6 +28,7 @@ const CLOCK_MS = 60_000;
  */
 export const AppLayout = () => {
   const isFullscreen = useIsFullscreen();
+  const hasWindowControls = IS_MACOS && !isFullscreen;
   const { has, isLoaded } = useAuth();
   // While signing out, Clerk briefly has no session: not a reason to ask for
   // a subscription.
@@ -37,8 +40,8 @@ export const AppLayout = () => {
       <div className="flex min-h-svh flex-col">
         <header
           data-tauri-drag-region
-          data-fullscreen={isFullscreen || undefined}
-          className="bg-background/80 border-border/70 sticky top-0 z-40 flex h-13 shrink-0 items-center justify-between gap-4 border-b pr-4 pl-23 backdrop-blur-md data-fullscreen:pl-4"
+          data-window-controls={hasWindowControls || undefined}
+          className="bg-background/80 border-border/70 sticky top-0 z-40 flex h-13 shrink-0 items-center justify-between gap-4 border-b px-4 backdrop-blur-md data-window-controls:pl-23"
         >
           <div className="flex items-center gap-2.5">
             <Link

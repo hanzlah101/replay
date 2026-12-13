@@ -27,7 +27,7 @@ const STEPS = [
       title: "Every meeting, to go.",
     },
     icon: Mic01Icon,
-    summary: "From your Mac, with no bot in the call.",
+    summary: "From your computer, with no bot in the call.",
     title: "Records every call",
   },
   {
@@ -43,12 +43,12 @@ const STEPS = [
   {
     art: forgotPasswordArt,
     caption: {
-      body: "Transcription and AI run on this Mac. Audio, transcripts and notes never leave it.",
+      body: "Transcripts and notes stay on this computer. The recording and its summary go only to the people in the meeting.",
       title: "Your meetings stay yours.",
     },
     icon: SquareLock02Icon,
-    summary: "AI runs on-device. Nothing is uploaded.",
-    title: "Stays on your Mac",
+    summary: "Shared only with the meeting's members.",
+    title: "Private to the meeting",
   },
 ] as const;
 
@@ -94,7 +94,7 @@ export const WelcomePage = () => {
             </h1>
             <p className="text-muted-foreground text-sm text-pretty">
               Notes, recap video and Jira tickets from every meeting, made on
-              your Mac.
+              your computer.
             </p>
           </div>
           <ol className="flex flex-col gap-1">

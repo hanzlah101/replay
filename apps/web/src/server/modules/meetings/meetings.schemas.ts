@@ -68,7 +68,7 @@ export const WAVEFORM_PEAKS_MAX = 1000;
 
 /**
  * A recording's outline: how long it is and how loud it gets, as evenly
- * spaced values from 0 to 1. The host's Mac computes it while encoding, so
+ * spaced values from 0 to 1. The host's computer computes it while encoding, so
  * players draw the waveform without downloading and decoding the audio.
  */
 export const meetingWaveformSchema = z.object({
@@ -79,7 +79,7 @@ export const meetingWaveformSchema = z.object({
 export type MeetingWaveform = z.infer<typeof meetingWaveformSchema>;
 
 export const uploadedMeetingSchema = meetingIdSchema.extend({
-  /** Null when the Mac that recorded it has no outline of it. */
+  /** Null when the computer that recorded it has no outline of it. */
   waveform: meetingWaveformSchema.nullable(),
 });
 

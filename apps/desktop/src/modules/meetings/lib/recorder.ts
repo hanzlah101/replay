@@ -11,7 +11,7 @@ export type RecordingState = "recording" | "saved" | "none";
 /**
  * Starting and finishing a meeting run in the background, wherever the user
  * goes next. Finishing is several steps: stop recording, mark it ended,
- * upload the audio, confirm the upload, delete this Mac's copy. Each skips
+ * upload the audio, confirm the upload, delete this computer's copy. Each skips
  * itself when it's already done, so a retry picks up where a failure left off.
  */
 export type MeetingAction = "start" | "finish";
@@ -88,14 +88,14 @@ const run = async (
   }
 };
 
-/** Starts recording on this Mac, then marks the meeting live. */
+/** Starts recording on this computer, then marks the meeting live. */
 export const startMeeting = async (meetingId: string) => {
   await run(meetingId, "start", async () => {
     await invoke("start_recording", { meetingId });
     try {
       await api.meetings.start({ id: meetingId });
     } catch (error) {
-      // Don't leave the Mac recording a meeting that never went live.
+      // Don't leave this computer recording a meeting that never went live.
       await invoke("stop_recording", { meetingId }).catch(console.error);
       throw error;
     }
@@ -120,7 +120,7 @@ export const finishMeeting = async (meetingId: string) => {
       );
       await api.meetings.uploaded({ id: meetingId, waveform });
     }
-    // The server has the recording now, so this Mac's copy can go.
+    // The server has the recording now, so this computer's copy can go.
     await invoke("discard_recording", { meetingId });
   });
 };

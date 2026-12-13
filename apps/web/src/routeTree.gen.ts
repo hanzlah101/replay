@@ -10,8 +10,9 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
-import { Route as DownloadRouteImport } from './routes/download'
+import { Route as InstallDotps1RouteImport } from './routes/install[.]ps1'
 import { Route as InstallDotshRouteImport } from './routes/install[.]sh'
+import { Route as DownloadIdRouteImport } from './routes/download.$id'
 import { Route as ApiRpcSplatRouteImport } from './routes/api/rpc.$'
 
 const IndexRoute = IndexRouteImport.update({
@@ -19,14 +20,19 @@ const IndexRoute = IndexRouteImport.update({
   path: '/',
   getParentRoute: () => rootRouteImport,
 } as any)
-const DownloadRoute = DownloadRouteImport.update({
-  id: '/download',
-  path: '/download',
+const InstallDotps1Route = InstallDotps1RouteImport.update({
+  id: '/install.ps1',
+  path: '/install.ps1',
   getParentRoute: () => rootRouteImport,
 } as any)
 const InstallDotshRoute = InstallDotshRouteImport.update({
   id: '/install.sh',
   path: '/install.sh',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const DownloadIdRoute = DownloadIdRouteImport.update({
+  id: '/download/$id',
+  path: '/download/$id',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ApiRpcSplatRoute = ApiRpcSplatRouteImport.update({
@@ -37,35 +43,46 @@ const ApiRpcSplatRoute = ApiRpcSplatRouteImport.update({
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
-  '/download': typeof DownloadRoute
+  '/install.ps1': typeof InstallDotps1Route
   '/install.sh': typeof InstallDotshRoute
+  '/download/$id': typeof DownloadIdRoute
   '/api/rpc/$': typeof ApiRpcSplatRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
-  '/download': typeof DownloadRoute
+  '/install.ps1': typeof InstallDotps1Route
   '/install.sh': typeof InstallDotshRoute
+  '/download/$id': typeof DownloadIdRoute
   '/api/rpc/$': typeof ApiRpcSplatRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
-  '/download': typeof DownloadRoute
+  '/install.ps1': typeof InstallDotps1Route
   '/install.sh': typeof InstallDotshRoute
+  '/download/$id': typeof DownloadIdRoute
   '/api/rpc/$': typeof ApiRpcSplatRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/download' | '/install.sh' | '/api/rpc/$'
+  fullPaths:
+    '/' | '/install.ps1' | '/install.sh' | '/download/$id' | '/api/rpc/$'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/download' | '/install.sh' | '/api/rpc/$'
-  id: '__root__' | '/' | '/download' | '/install.sh' | '/api/rpc/$'
+  to: '/' | '/install.ps1' | '/install.sh' | '/download/$id' | '/api/rpc/$'
+  id:
+    | '__root__'
+    | '/'
+    | '/install.ps1'
+    | '/install.sh'
+    | '/download/$id'
+    | '/api/rpc/$'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
-  DownloadRoute: typeof DownloadRoute
+  InstallDotps1Route: typeof InstallDotps1Route
   InstallDotshRoute: typeof InstallDotshRoute
+  DownloadIdRoute: typeof DownloadIdRoute
   ApiRpcSplatRoute: typeof ApiRpcSplatRoute
 }
 
@@ -78,11 +95,11 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof IndexRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/download': {
-      id: '/download'
-      path: '/download'
-      fullPath: '/download'
-      preLoaderRoute: typeof DownloadRouteImport
+    '/install.ps1': {
+      id: '/install.ps1'
+      path: '/install.ps1'
+      fullPath: '/install.ps1'
+      preLoaderRoute: typeof InstallDotps1RouteImport
       parentRoute: typeof rootRouteImport
     }
     '/install.sh': {
@@ -90,6 +107,13 @@ declare module '@tanstack/react-router' {
       path: '/install.sh'
       fullPath: '/install.sh'
       preLoaderRoute: typeof InstallDotshRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/download/$id': {
+      id: '/download/$id'
+      path: '/download/$id'
+      fullPath: '/download/$id'
+      preLoaderRoute: typeof DownloadIdRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/rpc/$': {
@@ -104,8 +128,9 @@ declare module '@tanstack/react-router' {
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
-  DownloadRoute: DownloadRoute,
+  InstallDotps1Route: InstallDotps1Route,
   InstallDotshRoute: InstallDotshRoute,
+  DownloadIdRoute: DownloadIdRoute,
   ApiRpcSplatRoute: ApiRpcSplatRoute,
 }
 export const routeTree = rootRouteImport

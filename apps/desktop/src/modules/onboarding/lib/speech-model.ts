@@ -7,7 +7,7 @@ interface DownloadProgress {
 }
 
 /**
- * The Whisper model on this Mac. One download app-wide: everything reads this
+ * The Whisper model on this computer. One download app-wide: everything reads this
  * store, so a page that remounts picks up the download already running.
  */
 export type SpeechModel =

@@ -10,36 +10,44 @@ const QUESTIONS: { answer: ReactNode; question: string }[] = [
   {
     answer: (
       <>
-        The command downloads the latest release from GitHub, puts Replay in
-        Applications and opens it. There&apos;s no disk image to drag, and macOS
-        doesn&apos;t stop it with a warning about downloaded apps. Run the same
-        command again to update. You can{" "}
+        It installs the latest release the right way for your computer, without
+        the security warning a browser download gets. Run it again to update.
+        You can read the{" "}
         <a
           className="text-fg decoration-line-strong hover:decoration-fg underline underline-offset-4"
           href={`${SITE_URL}/install.sh`}
           rel="noreferrer"
           target="_blank"
         >
-          read the script
+          Mac and Linux script
+        </a>{" "}
+        or the{" "}
+        <a
+          className="text-fg decoration-line-strong hover:decoration-fg underline underline-offset-4"
+          href={`${SITE_URL}/install.ps1`}
+          rel="noreferrer"
+          target="_blank"
+        >
+          Windows script
         </a>{" "}
         before you run it.
       </>
     ),
-    question: "Why a Terminal command instead of a download?",
+    question: "Why a command instead of a download?",
   },
   {
     answer:
-      "macOS 15 Sequoia or later, on a Mac with Apple silicon (M1 or newer). It's built for 16 GB of memory.",
-    question: "Which Macs does it run on?",
+      "Mac, Windows and Linux. Pick yours in the install command; it checks the rest.",
+    question: "Which computers does it run on?",
   },
   {
     answer:
-      "Replay asks for your microphone and for screen and system audio recording, which is how it hears the meeting. Then it downloads its speech model once (874 MB). After that you sign in, and create or join your organization.",
+      "If your computer asks, you let Replay use the microphone and the meeting's sound. Then it downloads its speech model once (874 MB). After that you sign in, and create or join your organization.",
     question: "What happens the first time I open it?",
   },
   {
     answer:
-      "No. Only the host records, from their own Mac, in any call app. The people they add open the meeting in Replay with their own account in the same organization.",
+      "No. Only the host records, from their own computer, in any call app. The people they add open the meeting in Replay with their own account in the same organization.",
     question: "Does everyone in the call need Replay?",
   },
   {
@@ -49,7 +57,7 @@ const QUESTIONS: { answer: ReactNode; question: string }[] = [
   },
   {
     answer:
-      "A live transcript on your Mac with you and them labelled, your typed notes expanded with what was said, a 60–90 second recap video cut from the real recording, and Jira tickets that are sent only after you approve them.",
+      "A live transcript on your computer with you and them labelled, your typed notes expanded with what was said, a 60–90 second recap video cut from the real recording, and Jira tickets that are sent only after you approve them.",
     question: "What's coming next?",
   },
 ];
