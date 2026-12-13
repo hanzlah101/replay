@@ -12,7 +12,7 @@ import {
 } from "@/modules/landing/lib/motion";
 
 const INCLUDED = [
-  "Record any call from your Mac, with no bot",
+  "Record any call from your computer, with no bot",
   "Notes for every meeting: topics, decisions, action items, open questions",
   "A narrated recap of every meeting",
   "Recordings shared with the members you choose",

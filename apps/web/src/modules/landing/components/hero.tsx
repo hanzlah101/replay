@@ -280,9 +280,9 @@ export const Hero = () => {
         </h1>
         <Rise className="mt-8 max-w-[36rem]" delay={460}>
           <p className="text-muted-foreground text-lg leading-relaxed text-pretty sm:text-xl">
-            Replay records the call from your own Mac, so no bot joins. Everyone
-            you invited gets the recording, the notes, the decisions and who
-            owes what, even if they missed it.
+            Replay records the call from your own computer, so no bot joins.
+            Everyone you invited gets the recording, the notes, the decisions
+            and who owes what, even if they missed it.
           </p>
         </Rise>
         <Rise className="mt-10 flex w-full justify-center" delay={560}>

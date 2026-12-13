@@ -5,14 +5,14 @@ import { reveal, stagger, VIEWPORT } from "@/modules/landing/lib/motion";
 
 const ROWS = [
   {
-    text: "Your microphone and the meeting's sound, as separate tracks while you record. When the call ends they're mixed into one recording, uploaded, and the copy on your Mac is deleted.",
+    text: "Your microphone and the meeting's sound, as separate tracks while you record. When the call ends they're mixed into one recording, uploaded, and the copy on your computer is deleted.",
     dot: "bg-sky",
-    where: "On your Mac",
+    where: "On your computer",
   },
   {
-    text: "The speech model for live transcription on your Mac, downloaded once during setup. Nothing is sent back.",
+    text: "The speech model for live transcription on your computer, downloaded once during setup. Nothing is sent back.",
     dot: "bg-sky",
-    where: "Also on your Mac",
+    where: "Also on your computer",
   },
   {
     text: "The recording, in a private bucket. Only the meeting's members can play it, through links that expire within hours.",
@@ -20,7 +20,7 @@ const ROWS = [
     where: "In private storage",
   },
   {
-    text: "The recording and the names of the people invited, sent from our server to the model that writes the notes, so owners are named as they were addressed. Its key never reaches your Mac.",
+    text: "The recording and the names of the people invited, sent from our server to the model that writes the notes, so owners are named as they were addressed. Its key never reaches your computer.",
     dot: "bg-signal-5",
     where: "For the notes",
   },
@@ -43,7 +43,7 @@ export const Privacy = () => (
           className="font-display-tight text-title font-bold text-balance"
           id="privacy-title"
         >
-          What leaves your Mac, and who sees it.
+          What leaves your computer, and who sees it.
         </h2>
       </RevealItem>
       <RevealItem>

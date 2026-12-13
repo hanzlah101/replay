@@ -187,10 +187,10 @@ export const SignalPaths = () => {
             </RevealItem>
             <RevealItem>
               <p className="text-muted-foreground mt-5 max-w-xl text-lg text-pretty">
-                macOS hands Replay both sides of the call, your microphone and
-                the meeting&apos;s sound, so nothing has to join it. When the
-                call ends, the recording turns into notes your whole team can
-                use.
+                Your computer hands Replay both sides of the call, your
+                microphone and the meeting&apos;s sound, so nothing has to join
+                it. When the call ends, the recording turns into notes your
+                whole team can use.
               </p>
             </RevealItem>
           </RevealGroup>

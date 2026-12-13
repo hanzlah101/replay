@@ -373,7 +373,7 @@ export const Features = () => (
     >
       <Tile
         className="md:col-span-4"
-        text="Replay records your microphone and the meeting's sound straight from macOS. It works with any call app, and nobody gets a “Notetaker has joined” message."
+        text="Replay records your microphone and the meeting's sound straight from your computer. It works with any call app, and nobody gets a “Notetaker has joined” message."
         title="Nothing joins the call"
       >
         <Recording />
