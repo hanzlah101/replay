@@ -1,6 +1,6 @@
 # Replay: technical product document
 
-Version 0.2.0. See [architecture.md](architecture.md) for diagrams.
+Version 0.2.1. See [architecture.md](architecture.md) for diagrams.
 
 ## 1. Summary
 

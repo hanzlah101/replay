@@ -1,6 +1,6 @@
 # Replay architecture
 
-How Replay's pieces fit together as of v0.2.0. The diagrams are Mermaid, so GitHub renders them.
+How Replay's pieces fit together as of v0.2.1. The diagrams are Mermaid, so GitHub renders them.
 
 ## System overview
 
