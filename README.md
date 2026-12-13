@@ -6,30 +6,31 @@
 
 <p align="center">
   <strong>Every meeting, to go.</strong><br />
-  Notes, recap and tickets, cooked on your laptop.
+  Notes and a spoken recap, cooked on your computer.
 </p>
 
 <p align="center">
-  A local-first AI meeting assistant for macOS. No bot joins the call.
+  A local-first AI meeting assistant for Mac, Windows and Linux. No bot joins the call.
 </p>
 
 <p align="center">
   <a href="https://replay.hanzlah.com"><strong>replay.hanzlah.com</strong></a>
   ·
-  <a href="https://github.com/hanzlah101/replay/releases/latest">Download for Mac</a>
+  <a href="https://github.com/hanzlah101/replay/releases/latest">Download</a>
 </p>
 
 <p align="center">
-  <code>curl -fsSL https://replay.hanzlah.com/install.sh | sh</code>
+  <code>curl -fsSL https://replay.hanzlah.com/install.sh | sh</code> (macOS, Linux)<br />
+  <code>irm https://replay.hanzlah.com/install.ps1 | iex</code> (Windows)
 </p>
 
 ---
 
-Replay records a meeting straight from your Mac: your microphone as **Me** and the call's audio as **Them**. When the meeting ends, the recording goes to private storage, an agent writes structured notes from it, and everyone the host invited gets the audio, the notes and a short spoken recap, even if they missed the call.
+Replay records a meeting straight from your computer: your microphone as **Me** and the call's audio as **Them**. When the meeting ends, the recording goes to private storage, an agent writes structured notes from it, and everyone the host invited gets the audio, the notes and a short spoken recap, even if they missed the call.
 
 ## Features
 
-- **Records without a bot.** One ScreenCaptureKit stream captures the microphone and system audio on separate tracks, then mixes them into a compact AAC file (about 14 MB an hour).
+- **Records without a bot.** The microphone and system audio are captured on separate tracks (ScreenCaptureKit on macOS, WASAPI loopback on Windows, the PulseAudio monitor on Linux), then mixes them into a compact AAC file (about 14 MB an hour).
 - **Start now or schedule.** The host picks the organization members in a meeting and can add people afterwards. A scheduled meeting starts recording by itself at its time while the app is open.
 - **Structured notes.** An overview, topics with timestamps, decisions, action items (with owners and due dates only when someone said them) and open questions, always in English whatever was spoken.
 - **Spoken recap.** A 60 to 150 word narration of the meeting, read aloud and played on its own waveform.
@@ -47,25 +48,24 @@ Replay records a meeting straight from your Mac: your microphone as **Me** and t
 | M3 Understand | Enhanced notes: your rough notes expanded with transcript context, each AI line linked to its source moment |
 | M4 Verify | Evidence checks against the transcript, one retry on invalid output, deduplication |
 | M5 Recap video | A 60 to 90 second highlight video with burned-in subtitles, cut from real clips |
-| M6 Ship | Jira tickets, sent only after you approve them |
 
 ## How it works
 
 ```mermaid
 flowchart LR
-  subgraph Mac["Desktop app (Tauri)"]
+  subgraph App["Desktop app (Tauri)"]
     Mic["Microphone (Me)"] --> Rec["Rust recorder"]
     Sys["System audio (Them)"] --> Rec
     Rec --> M4A["audio.m4a + waveform"]
   end
 
   M4A -- "presigned PUT" --> R2[("Cloudflare R2<br/>private bucket")]
-  Mac -- "oRPC + Clerk token" --> API["API (apps/web)"]
+  App -- "oRPC + Clerk token" --> API["API (apps/web)"]
   API --> DB[("Postgres")]
   API -- "recording + member names" --> Gemini["Gemini<br/>notes + narration"]
   Gemini --> API
   API -- "narration WAV" --> R2
-  R2 -- "presigned GET" --> Mac
+  R2 -- "presigned GET" --> App
 ```
 
 1. **Record.** The host starts the meeting. Rust writes each track to its own WAV, aligned on buffer timestamps.
@@ -75,9 +75,9 @@ flowchart LR
 
 ### Privacy
 
-Transcripts and your notes stay on your Mac. A meeting's recording is uploaded to a private R2 bucket and summarized by Gemini, and only its members can see it. The app talks only to Clerk (sign-in), Replay's own API, R2 (through presigned URLs), Hugging Face (the one-time speech model download; nothing is sent) and, later, Jira (only tickets you approve). The AI key lives on the server and never reaches the desktop app.
+Transcripts and your notes stay on your computer. A meeting's recording is uploaded to a private R2 bucket and summarized by Gemini, and only its members can see it. The app talks only to Clerk (sign-in), Replay's own API, R2 (through presigned URLs) and Hugging Face (the one-time speech model download; nothing is sent). The AI key lives on the server and never reaches the desktop app.
 
-While a meeting records, the app shows a red recording light and a consent note reminding the host to tell everyone on the call. The local recording is deleted from the Mac once its upload is confirmed.
+While a meeting records, the app shows a red recording light and a consent note reminding the host to tell everyone on the call. The local recording is deleted from the computer once its upload is confirmed.
 
 ## Tech stack
 
@@ -85,7 +85,7 @@ While a meeting records, the app shows a red recording light and a consent note 
 | --- | --- |
 | Desktop shell | [Tauri v2](https://tauri.app) (Rust core + React webview) |
 | UI | React 19, React Compiler, TanStack Router, TanStack Query, TanStack Form, Tailwind CSS v4, shadcn/ui on Base UI, React Aria, wavesurfer.js |
-| Capture | ScreenCaptureKit (`screencapturekit` crate), `afconvert` for AAC |
+| Capture | ScreenCaptureKit (`screencapturekit` crate) on macOS, cpal on Windows and Linux; `fdk-aac` + `mp4` for AAC |
 | Speech model | whisper.cpp `ggml-large-v3-turbo-q8_0.bin` (874 MB), on-device |
 | Server | [TanStack Start](https://tanstack.com/start), [oRPC](https://orpc.unnoq.com) at `/api/rpc` |
 | Database | Postgres 18 with [Drizzle ORM](https://orm.drizzle.team) |
@@ -96,9 +96,15 @@ While a meeting records, the app shows a red recording light and a consent note 
 
 ## Requirements
 
-- An Apple Silicon Mac on **macOS 15 or later** (ScreenCaptureKit records the microphone from macOS 15). 16 GB of RAM is the target.
+- One of:
+  - macOS 15 or later on Apple silicon (ScreenCaptureKit records the microphone from macOS 15)
+  - 64-bit Windows 10 or 11
+  - 64-bit x86 Linux with PulseAudio or PipeWire
+
+  16 GB of RAM is the target.
+
 - [Bun](https://bun.sh) 1.4 or later
-- [Rust](https://rustup.rs) (stable) and Xcode Command Line Tools, for Tauri
+- [Rust](https://rustup.rs) (stable) and [Tauri's prerequisites](https://tauri.app/start/prerequisites/) for your platform
 - [Docker](https://www.docker.com), for the local Postgres
 - Accounts for [Clerk](https://clerk.com), [Cloudflare R2](https://developers.cloudflare.com/r2/) and a [Gemini API key](https://aistudio.google.com/apikey)
 
@@ -160,11 +166,11 @@ This runs every app side by side in mprocs. The web app starts Postgres, applies
 On first launch Replay walks you through:
 
 1. A short welcome.
-2. **Permissions:** Microphone and Screen & System Audio Recording. macOS applies a screen recording grant only after a restart, and Replay offers to relaunch.
+2. **Permissions:** the microphone, and on macOS Screen & System Audio Recording too. macOS applies a screen recording grant only after a restart, and Replay offers to relaunch. Windows only checks that the microphone is switched on in Settings; Linux asks for nothing.
 3. **Speech model:** a one-time 874 MB download, resumable and checked by SHA-256.
 4. Sign in, then create or pick an organization and subscribe.
 
-> **Dev builds:** `tauri dev` runs an unbundled binary, so macOS lists the permissions under the terminal that started it, not Replay. Reset them with `tccutil reset Microphone` and `tccutil reset ScreenCapture`.
+> **Dev builds on macOS:** `tauri dev` runs an unbundled binary, so macOS lists the permissions under the terminal that started it, not Replay. Reset them with `tccutil reset Microphone` and `tccutil reset ScreenCapture`.
 >
 > **Test payments:** the development Clerk instance uses a test gateway. Use card `4242 4242 4242 4242`.
 
@@ -180,7 +186,7 @@ apps/
                           organizations, billing, common
       components/ui/      shadcn / Base UI primitives
     src-tauri/src/
-      recorder.rs         ScreenCaptureKit capture, mixing, AAC, waveform, upload
+      recorder.rs         capture per platform, mixing, AAC, waveform, upload
       speech_model.rs     Whisper model download and checks
       permissions.rs      microphone and screen recording access
       oauth.rs            social sign-in through the system browser

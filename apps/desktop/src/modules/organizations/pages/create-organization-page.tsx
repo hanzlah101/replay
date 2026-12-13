@@ -27,7 +27,7 @@ import { OrganizationList } from "@/modules/organizations/components/organizatio
 
 /** The caption over the artwork. */
 const CAPTION = {
-  body: "Name it once. Every meeting you record, with its notes, recap and tickets, lives inside it.",
+  body: "Name it once. Every meeting you record, with its notes and recap, lives inside it.",
   title: "Set up your team's space.",
 } as const;
 
@@ -44,7 +44,7 @@ const COPY = {
   },
   first: {
     description:
-      "Replay keeps your meetings, notes and tickets in an organization. Name it after your team or company; you can invite teammates later.",
+      "Replay keeps your meetings, notes and recaps in an organization. Name it after your team or company; you can invite teammates later.",
     title: "Create your organization",
   },
 } as const;
