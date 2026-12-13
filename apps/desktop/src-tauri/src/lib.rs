@@ -1,7 +1,5 @@
 mod oauth;
 mod permissions;
-// ScreenCaptureKit: macOS only, like the app.
-#[cfg(target_os = "macos")]
 mod recorder;
 mod speech_model;
 
@@ -20,11 +18,7 @@ pub fn run() {
         )
         .manage(oauth::OAuth::default())
         .manage(speech_model::SpeechModel::default())
-        .setup(|_app| {
-            #[cfg(target_os = "macos")]
-            tauri::Manager::manage(_app, recorder::Recorder::default());
-            Ok(())
-        })
+        .manage(recorder::Recorder::default())
         .invoke_handler(tauri::generate_handler![
             oauth::sign_in_with_browser,
             permissions::permissions,
@@ -34,15 +28,10 @@ pub fn run() {
             permissions::relaunch,
             speech_model::speech_model_status,
             speech_model::download_speech_model,
-            #[cfg(target_os = "macos")]
             recorder::start_recording,
-            #[cfg(target_os = "macos")]
             recorder::stop_recording,
-            #[cfg(target_os = "macos")]
             recorder::upload_recording,
-            #[cfg(target_os = "macos")]
             recorder::discard_recording,
-            #[cfg(target_os = "macos")]
             recorder::recording_state,
         ])
         .run(tauri::generate_context!())
