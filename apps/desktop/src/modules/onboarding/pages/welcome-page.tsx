@@ -23,7 +23,7 @@ const STEPS = [
   {
     art: signInArt,
     caption: {
-      body: "Replay listens from your laptop and writes a live transcript, with you as Me and everyone else as Them.",
+      body: "Replay listens from your computer and writes a live transcript, with you as Me and everyone else as Them.",
       title: "Every meeting, to go.",
     },
     icon: Mic01Icon,
@@ -33,11 +33,11 @@ const STEPS = [
   {
     art: signUpArt,
     caption: {
-      body: "When the call ends, your rough notes become full notes, a short recap video and tickets you approve before they're sent.",
+      body: "When the call ends, the agent writes the notes: topics, decisions and action items, with a short spoken recap.",
       title: "The follow-up, done.",
     },
     icon: SparklesIcon,
-    summary: "Notes, a recap video and Jira tickets.",
+    summary: "Notes, decisions and a spoken recap.",
     title: "Does the follow-up",
   },
   {
@@ -93,8 +93,8 @@ export const WelcomePage = () => {
               Welcome to Replay
             </h1>
             <p className="text-muted-foreground text-sm text-pretty">
-              Notes, recap video and Jira tickets from every meeting, made on
-              your computer.
+              Notes, decisions and a spoken recap from every meeting, recorded
+              on your computer.
             </p>
           </div>
           <ol className="flex flex-col gap-1">

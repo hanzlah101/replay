@@ -16,12 +16,12 @@ const SCENES = {
   },
   "/sign-in": {
     art: signInArt,
-    body: "Notes, recap videos and tickets from every call, made on your computer.",
+    body: "Notes, decisions and a spoken recap from every call. No bot joins.",
     title: "Every meeting, to go.",
   },
   "/sign-up": {
     art: signUpArt,
-    body: "Live transcripts and AI notes run on-device. No cloud, no meeting bot.",
+    body: "Recorded on your computer, shared only with the people you add. No meeting bot.",
     title: "Your meetings stay yours.",
   },
 } as const;
