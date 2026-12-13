@@ -48,6 +48,10 @@ tokio = { version = "1", features = [
 [target.'cfg(not(target_os = "macos"))'.dependencies]
 cpal = { version = "0.18.2", features = ["pulseaudio"] }
 
+# Reads whether Settings turned the microphone off for desktop apps.
+[target.'cfg(target_os = "windows")'.dependencies]
+winreg = "0.56"
+
 # macOS privacy permissions (microphone, screen and system audio recording),
 # and recording through ScreenCaptureKit.
 [target.'cfg(target_os = "macos")'.dependencies]

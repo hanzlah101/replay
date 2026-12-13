@@ -1,10 +1,15 @@
-//! The macOS privacy permissions Replay needs to record a meeting: the
-//! microphone (the user, "Me") and Screen & System Audio Recording (the other
+//! The privacy permissions Replay needs to record a meeting: the microphone
+//! (the user, "Me") and, on macOS, Screen & System Audio Recording (the other
 //! side of the call, "Them", plus the clips for the recap video).
 //!
-//! macOS attributes a permission to the app bundle. Under `tauri dev` the
-//! binary isn't bundled, so macOS asks on behalf of the terminal that started
-//! it, and its answer is what these functions report.
+//! macOS asks for both and attributes them to the app's code signature. Under
+//! `tauri dev` the binary isn't bundled, so macOS asks on behalf of the
+//! terminal that started it, and its answer is what these functions report.
+//!
+//! Windows never prompts a desktop app, but Settings can switch the microphone
+//! off for it, which records silence: that's reported as `Denied`, with the
+//! Settings page to fix it. System audio needs no permission there, and Linux
+//! has neither, so those report `Granted`.
 
 use serde::{Deserialize, Serialize};
 use tauri::AppHandle;
@@ -56,20 +61,13 @@ pub fn request_screen() -> Access {
     platform::request_screen()
 }
 
-/// Opens the pane in System Settings where the user can turn a permission on.
+/// Opens the system settings page where the user can turn a permission on.
 #[tauri::command]
 pub fn open_privacy_settings(pane: Pane) -> Result<(), String> {
-    let anchor = match pane {
-        Pane::Microphone => "Privacy_Microphone",
-        Pane::Screen => "Privacy_ScreenCapture",
-    };
+    let url = platform::settings_url(pane).ok_or("This system has no settings for that.")?;
     // The plain function, like `oauth.rs`: the opener plugin isn't
     // registered, so `app.opener()` would panic looking up its state.
-    tauri_plugin_opener::open_url(
-        format!("x-apple.systempreferences:com.apple.preference.security?{anchor}"),
-        None::<&str>,
-    )
-    .map_err(|error| error.to_string())
+    tauri_plugin_opener::open_url(url, None::<&str>).map_err(|error| error.to_string())
 }
 
 /// Screen recording access granted in System Settings only takes effect after
@@ -90,7 +88,7 @@ mod platform {
     };
     use tokio::sync::oneshot;
 
-    use super::Access;
+    use super::{Access, Pane};
 
     #[link(name = "CoreGraphics", kind = "framework")]
     unsafe extern "C" {
@@ -151,12 +149,74 @@ mod platform {
             Access::Denied
         }
     }
+
+    pub fn settings_url(pane: Pane) -> Option<&'static str> {
+        Some(match pane {
+            Pane::Microphone => {
+                "x-apple.systempreferences:com.apple.preference.security?Privacy_Microphone"
+            }
+            Pane::Screen => {
+                "x-apple.systempreferences:com.apple.preference.security?Privacy_ScreenCapture"
+            }
+        })
+    }
 }
 
-/// Recording is macOS-only for now; elsewhere nothing needs asking.
-#[cfg(not(target_os = "macos"))]
+#[cfg(target_os = "windows")]
 mod platform {
-    use super::Access;
+    use winreg::RegKey;
+    use winreg::enums::{HKEY_CURRENT_USER, HKEY_LOCAL_MACHINE};
+
+    use super::{Access, Pane};
+
+    const CONSENT: &str = r"Software\Microsoft\Windows\CurrentVersion\CapabilityAccessManager\ConsentStore\microphone";
+
+    /// Settings → Privacy & security → Microphone has three switches that
+    /// cover Replay: for the device, for this user's apps, and for desktop
+    /// apps. A switch that was never touched has no value, which means on.
+    pub fn microphone() -> Access {
+        let is_off = |root, path: &str| {
+            RegKey::predef(root)
+                .open_subkey(path)
+                .and_then(|key| key.get_value::<String, _>("Value"))
+                .is_ok_and(|value| value.eq_ignore_ascii_case("Deny"))
+        };
+        let desktop_apps = format!(r"{CONSENT}\NonPackaged");
+        if is_off(HKEY_LOCAL_MACHINE, CONSENT)
+            || is_off(HKEY_CURRENT_USER, CONSENT)
+            || is_off(HKEY_CURRENT_USER, &desktop_apps)
+        {
+            Access::Denied
+        } else {
+            Access::Granted
+        }
+    }
+
+    /// Windows has no prompt for desktop apps: only Settings changes it.
+    pub async fn request_microphone() -> Access {
+        microphone()
+    }
+
+    pub fn screen() -> Access {
+        Access::Granted
+    }
+
+    pub fn request_screen() -> Access {
+        Access::Granted
+    }
+
+    pub fn settings_url(pane: Pane) -> Option<&'static str> {
+        match pane {
+            Pane::Microphone => Some("ms-settings:privacy-microphone"),
+            Pane::Screen => None,
+        }
+    }
+}
+
+/// Linux desktops don't gate the microphone or system audio for apps.
+#[cfg(target_os = "linux")]
+mod platform {
+    use super::{Access, Pane};
 
     pub fn microphone() -> Access {
         Access::Granted
@@ -172,5 +232,9 @@ mod platform {
 
     pub fn request_screen() -> Access {
         Access::Granted
+    }
+
+    pub fn settings_url(_: Pane) -> Option<&'static str> {
+        None
     }
 }
