@@ -481,8 +481,8 @@ export const meetingsRouter = {
         .set({ audioKey, waveform: input.waveform })
         .where(and(eq(meetings.id, meeting.id), isNull(meetings.audioKey)))
         .returning();
-      // ponytail: runs in this server process, so a restart mid-summary
-      // leaves the meeting processing; move to a job queue when that matters.
+      // Runs in this server process, not a queue. If a restart cuts it off,
+      // `resumeSummaries` starts it again when the server comes back.
       if (updated) {
         void summarizeMeeting({ ...updated, audioKey });
       }

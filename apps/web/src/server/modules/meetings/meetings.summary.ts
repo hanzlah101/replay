@@ -1,6 +1,6 @@
 import { createGoogleGenerativeAI } from "@ai-sdk/google";
 import { generateSpeech, generateText, Output, uploadFile } from "ai";
-import { eq } from "drizzle-orm";
+import { and, eq, isNotNull } from "drizzle-orm";
 import { z } from "zod";
 
 import { db } from "@/server/db/client";
@@ -237,6 +237,9 @@ const narrate = async (meeting: Meeting, script: string) => {
   }
 };
 
+/** The meetings this process is summarizing right now. */
+const SUMMARIZING = new Set<string>();
+
 /**
  * Writes the meeting's summary from its audio, has its narration read aloud
  * and marks it ready, or failed if Gemini couldn't. The audio goes through Gemini's Files API, so long
@@ -245,6 +248,7 @@ const narrate = async (meeting: Meeting, script: string) => {
 export const summarizeMeeting = async (
   meeting: Meeting & { audioKey: string }
 ) => {
+  SUMMARIZING.add(meeting.id);
   try {
     const durationSeconds = durationOf(meeting);
     const [audio, roster] = await Promise.all([
@@ -302,5 +306,36 @@ export const summarizeMeeting = async (
       .update(meetings)
       .set({ status: "failed" })
       .where(eq(meetings.id, meeting.id));
+  } finally {
+    SUMMARIZING.delete(meeting.id);
+  }
+};
+
+/**
+ * Summarizes again every meeting whose summary a restart cut off. A summary
+ * runs in the server process and dies with it, which would leave the meeting
+ * processing for good. Called once, when the server starts: a meeting that
+ * is processing with its audio uploaded, and that this process isn't
+ * summarizing, was the last process's. Its recording is still in the bucket,
+ * so nothing is uploaded again. A meeting whose audio is still on its way
+ * isn't touched: `meetings.uploaded` starts that summary.
+ */
+export const resumeSummaries = async () => {
+  try {
+    const interrupted = await db
+      .select()
+      .from(meetings)
+      .where(
+        and(eq(meetings.status, "processing"), isNotNull(meetings.audioKey))
+      );
+    for (const meeting of interrupted) {
+      const { audioKey } = meeting;
+      if (audioKey !== null && !SUMMARIZING.has(meeting.id)) {
+        console.log(`Resuming meeting ${meeting.id}'s summary.`);
+        void summarizeMeeting({ ...meeting, audioKey });
+      }
+    }
+  } catch (error) {
+    console.error("Looking for interrupted summaries failed:", error);
   }
 };

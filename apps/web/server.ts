@@ -52,3 +52,12 @@ Bun.serve({
 });
 
 console.log(`Replay API listening on :${PORT}`);
+
+// The built server loads the API on its first request. This request loads it
+// now, so summaries the last process left unfinished resume at startup instead
+// of waiting for a visitor (see src/server/handler.ts).
+try {
+  await handler.fetch(new Request(`http://localhost:${PORT}/api/rpc`));
+} catch (error) {
+  console.error("Loading the API at startup failed:", error);
+}
