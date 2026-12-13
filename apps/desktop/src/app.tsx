@@ -12,22 +12,36 @@ export const App = () => {
 
   // Route guards read the session, its organization and the organization's
   // plan live; rerun them when any changes outside a navigation, such as
-  // signing out, leaving an organization or a subscription starting or
-  // ending. Clerk emits on every resource update, so compare. `session`
-  // includes one still waiting for an organization. Cached data belongs to
-  // the previous user or organization: drop it once the guards have run, so
-  // a screen that's being left doesn't blank out first.
+  // signing out, switching or leaving an organization, or a subscription
+  // starting or ending. Clerk emits on every resource update, so compare.
+  // `session` includes one still waiting for an organization; `undefined`
+  // means Clerk is between two states, so wait for the next. Cached data
+  // belongs to the previous user or organization: reset it, so lists show
+  // their skeletons while the new ones load (clearing would keep the old
+  // results on screen as placeholders). A meeting page belongs to the old
+  // organization: go home first.
   useEffect(() => {
     let current: string | undefined;
+    let organizationId: string | undefined;
     return clerk.addListener(({ organization, session }) => {
-      const next = `${session?.id ?? ""}/${organization?.id ?? ""}/${isSubscribed(clerk)}`;
-      if (next !== current) {
-        current = next;
-        void (async () => {
-          await router.invalidate();
-          queryClient.clear();
-        })();
+      if (session === undefined) {
+        return;
       }
+      const next = `${session?.id ?? ""}/${organization?.id ?? ""}/${isSubscribed(clerk)}`;
+      if (next === current) {
+        return;
+      }
+      const isSwitch =
+        organizationId !== undefined &&
+        organization?.id !== undefined &&
+        organization.id !== organizationId;
+      current = next;
+      organizationId = organization?.id;
+      if (isSwitch) {
+        void router.navigate({ replace: true, to: "/" });
+      }
+      void router.invalidate();
+      void queryClient.resetQueries();
     });
   }, [clerk]);
 

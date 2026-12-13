@@ -52,13 +52,14 @@ export const AppLayout = () => {
               <img src={logoTile} alt="" className="size-7" />
             </Link>
             <span aria-hidden="true" className="bg-border h-5 w-px rotate-15" />
-            {/* Creating one opens our own screen; the route guards handle the rest. */}
+            {/* Creating one opens our own screen. No after-select or
+                after-leave URLs: with one, Clerk blanks the session while it
+                navigates, and the app flashes through sign-in. `App` goes home
+                and the route guards handle the rest. */}
             <OrganizationSwitcher
               hidePersonal
               createOrganizationMode="navigation"
               createOrganizationUrl="/create-organization"
-              afterSelectOrganizationUrl="/"
-              afterLeaveOrganizationUrl="/"
               appearance={{
                 elements: {
                   organizationSwitcherTrigger:
