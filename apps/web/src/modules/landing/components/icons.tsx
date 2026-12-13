@@ -76,3 +76,29 @@ export const PlusIcon = (props: SVGProps<SVGSVGElement>) => (
     <path d="M12 5v14M5 12h14" />
   </Icon>
 );
+
+// Platform marks for the install tabs: simple filled shapes, drawn here.
+export const AppleIcon = (props: SVGProps<SVGSVGElement>) => (
+  <svg aria-hidden fill="currentColor" viewBox="0 0 24 24" {...props}>
+    <path d="M12 7.5c1-.9 2.3-1.4 3.6-1.3 1.6.1 2.9 1.1 3.6 2.7a2.9 2.9 0 0 0 .2 5.6C18.6 18 16.9 21 15 21c-.9 0-1.6-.6-3-.6s-2.1.6-3 .6c-2.2 0-5-4.9-5-9.2 0-3.2 1.9-5.4 4.4-5.6 1.3-.1 2.6.4 3.6 1.3Z" />
+    <path d="M12.3 6.1c0-1.9 1.4-3.5 3.3-3.9 0 1.9-1.4 3.5-3.3 3.9Z" />
+  </svg>
+);
+
+export const WindowsIcon = (props: SVGProps<SVGSVGElement>) => (
+  <svg aria-hidden fill="currentColor" viewBox="0 0 24 24" {...props}>
+    <path d="M3.5 3.5h8v8h-8zM12.5 3.5h8v8h-8zM3.5 12.5h8v8h-8zM12.5 12.5h8v8h-8z" />
+  </svg>
+);
+
+// A penguin in profile, Linux's usual stand-in, drawn for this page.
+export const LinuxIcon = (props: SVGProps<SVGSVGElement>) => (
+  <svg aria-hidden fill="currentColor" viewBox="0 0 24 24" {...props}>
+    <path
+      clipRule="evenodd"
+      d="M8.4 20.5c-1.6 0-2.7-1.1-2.4-2.6L7.5 11C8 7 9.7 3 13.4 3 15.7 3 17 4.6 17 6.6c0 .4 0 .8-.1 1.2l2.6 1.1-2.7.9c.4 2.4 1.3 4.6 1.3 7.1 0 2.3-1.7 3.6-4.4 3.6H8.4Zm5.8-15.3a.9.9 0 1 0 0 1.8.9.9 0 0 0 0-1.8Zm1.7 6.3c.6 1.8 1 3.4 1 5 0 1.8-1.1 2.9-2.8 2.9-1 0-1.8-.4-2.3-1.2 2.2-.9 3.7-3.5 4.1-6.7Z"
+      fillRule="evenodd"
+    />
+    <path d="M7.5 20.2h7.2c.7 0 1.1.4 1.1.9s-.4.9-1.1.9H7.5c-.7 0-1.1-.4-1.1-.9s.4-.9 1.1-.9Z" />
+  </svg>
+);
