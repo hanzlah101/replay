@@ -17,6 +17,8 @@
   <a href="https://replay.hanzlah.com"><strong>replay.hanzlah.com</strong></a>
   ·
   <a href="https://github.com/hanzlah101/replay/releases/latest">Download</a>
+  ·
+  <a href="apps/web/public/demo.mp4">Demo video</a>
 </p>
 
 <p align="center">
@@ -27,6 +29,12 @@
 ---
 
 Replay records a meeting straight from your computer: your microphone as **Me** and the call's audio as **Them**. When the meeting ends, the recording goes to private storage, an agent writes structured notes from it, and everyone the host invited gets the audio, the notes and a short spoken recap, even if they missed the call.
+
+## Demo video
+
+[Watch the demo](apps/web/public/demo.mp4) (2 min 22 s). GitHub offers a file this size as a download instead of playing it in the page.
+
+Music: Sascha Ende, ende.app (CC BY 4.0). Sound effects: Kenney, kenney.nl (CC0). Statistics: Atlassian, "Workplace Woes: Meetings". Narration: a synthetic voice (Kokoro).
 
 ## Features
 
