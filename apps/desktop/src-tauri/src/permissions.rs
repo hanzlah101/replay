@@ -1,6 +1,6 @@
 //! The privacy permissions Replay needs to record a meeting: the microphone
 //! (the user, "Me") and, on macOS, Screen & System Audio Recording (the other
-//! side of the call, "Them", plus the clips for the recap video).
+//! side of the call, "Them").
 //!
 //! macOS asks for both and attributes them to the app's code signature. Under
 //! `tauri dev` the binary isn't bundled, so macOS asks on behalf of the

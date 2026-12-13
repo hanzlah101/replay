@@ -3,6 +3,6 @@
 <plist version="1.0">
 <dict>
   <key>NSMicrophoneUsageDescription</key>
-  <string>Replay transcribes what you say in meetings, on this Mac.</string>
+  <string>Replay records your side of the meetings you host. The recording goes only to the people in the meeting.</string>
 </dict>
 </plist>
