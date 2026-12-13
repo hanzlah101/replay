@@ -1,7 +1,6 @@
 mod oauth;
 mod permissions;
 mod recorder;
-mod speech_model;
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
@@ -28,7 +27,6 @@ pub fn run() {
                 .build(),
         )
         .manage(oauth::OAuth::default())
-        .manage(speech_model::SpeechModel::default())
         .manage(recorder::Recorder::default())
         .invoke_handler(tauri::generate_handler![
             oauth::sign_in_with_browser,
@@ -37,8 +35,6 @@ pub fn run() {
             permissions::request_screen,
             permissions::open_privacy_settings,
             permissions::relaunch,
-            speech_model::speech_model_status,
-            speech_model::download_speech_model,
             recorder::start_recording,
             recorder::stop_recording,
             recorder::upload_recording,

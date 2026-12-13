@@ -10,11 +10,6 @@ const ROWS = [
     where: "On your computer",
   },
   {
-    text: "The speech model for live transcription on your computer, downloaded once during setup. Nothing is sent back.",
-    dot: "bg-sky",
-    where: "Also on your computer",
-  },
-  {
     text: "The recording, in a private bucket. Only the meeting's members can play it, through links that expire within hours.",
     dot: "bg-cobalt-hi",
     where: "In private storage",

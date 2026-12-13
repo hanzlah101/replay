@@ -137,7 +137,7 @@ export const PermissionsPage = () => {
             ? "Two switches, and you're set."
             : "One switch, and you're set."
         }
-        body="Replay hears you through the microphone and the call through system audio, so both sides land in the transcript."
+        body="Replay hears you through the microphone and the call through system audio, so both sides land in the recording."
       />
       <section className="flex flex-col items-center justify-center px-6 py-12">
         <div className="flex w-full max-w-lg flex-col gap-8">
@@ -184,7 +184,7 @@ export const PermissionsPage = () => {
               <PermissionRow
                 icon={ComputerVideoIcon}
                 title="Screen & System Audio Recording"
-                description="Their side of the call, and recap clips."
+                description="Their side of the call."
                 granted={permissions.screen === "granted"}
                 action={
                   <Button

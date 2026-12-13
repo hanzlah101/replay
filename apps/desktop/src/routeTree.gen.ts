@@ -13,7 +13,6 @@ import { Route as appRouteRouteImport } from './routes/(app)/route'
 import { Route as authRouteRouteImport } from './routes/(auth)/route'
 import { Route as CreateOrganizationRouteImport } from './routes/create-organization'
 import { Route as PermissionsRouteImport } from './routes/permissions'
-import { Route as SpeechModelRouteImport } from './routes/speech-model'
 import { Route as WelcomeRouteImport } from './routes/welcome'
 import { Route as appIndexRouteImport } from './routes/(app)/index'
 import { Route as authForgotPasswordRouteImport } from './routes/(auth)/forgot-password'
@@ -37,11 +36,6 @@ const CreateOrganizationRoute = CreateOrganizationRouteImport.update({
 const PermissionsRoute = PermissionsRouteImport.update({
   id: '/permissions',
   path: '/permissions',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const SpeechModelRoute = SpeechModelRouteImport.update({
-  id: '/speech-model',
-  path: '/speech-model',
   getParentRoute: () => rootRouteImport,
 } as any)
 const WelcomeRoute = WelcomeRouteImport.update({
@@ -79,7 +73,6 @@ export interface FileRoutesByFullPath {
   '/': typeof appIndexRoute
   '/create-organization': typeof CreateOrganizationRoute
   '/permissions': typeof PermissionsRoute
-  '/speech-model': typeof SpeechModelRoute
   '/welcome': typeof WelcomeRoute
   '/forgot-password': typeof authForgotPasswordRoute
   '/sign-in': typeof authSignInRoute
@@ -90,7 +83,6 @@ export interface FileRoutesByTo {
   '/': typeof appIndexRoute
   '/create-organization': typeof CreateOrganizationRoute
   '/permissions': typeof PermissionsRoute
-  '/speech-model': typeof SpeechModelRoute
   '/welcome': typeof WelcomeRoute
   '/forgot-password': typeof authForgotPasswordRoute
   '/sign-in': typeof authSignInRoute
@@ -103,7 +95,6 @@ export interface FileRoutesById {
   '/(auth)': typeof authRouteRouteWithChildren
   '/create-organization': typeof CreateOrganizationRoute
   '/permissions': typeof PermissionsRoute
-  '/speech-model': typeof SpeechModelRoute
   '/welcome': typeof WelcomeRoute
   '/(auth)/forgot-password': typeof authForgotPasswordRoute
   '/(auth)/sign-in': typeof authSignInRoute
@@ -117,7 +108,6 @@ export interface FileRouteTypes {
     | '/'
     | '/create-organization'
     | '/permissions'
-    | '/speech-model'
     | '/welcome'
     | '/forgot-password'
     | '/sign-in'
@@ -128,7 +118,6 @@ export interface FileRouteTypes {
     | '/'
     | '/create-organization'
     | '/permissions'
-    | '/speech-model'
     | '/welcome'
     | '/forgot-password'
     | '/sign-in'
@@ -140,7 +129,6 @@ export interface FileRouteTypes {
     | '/(auth)'
     | '/create-organization'
     | '/permissions'
-    | '/speech-model'
     | '/welcome'
     | '/(auth)/forgot-password'
     | '/(auth)/sign-in'
@@ -154,7 +142,6 @@ export interface RootRouteChildren {
   authRouteRoute: typeof authRouteRouteWithChildren
   CreateOrganizationRoute: typeof CreateOrganizationRoute
   PermissionsRoute: typeof PermissionsRoute
-  SpeechModelRoute: typeof SpeechModelRoute
   WelcomeRoute: typeof WelcomeRoute
 }
 
@@ -186,13 +173,6 @@ declare module '@tanstack/react-router' {
       path: '/permissions'
       fullPath: '/permissions'
       preLoaderRoute: typeof PermissionsRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/speech-model': {
-      id: '/speech-model'
-      path: '/speech-model'
-      fullPath: '/speech-model'
-      preLoaderRoute: typeof SpeechModelRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/welcome': {
@@ -275,7 +255,6 @@ const rootRouteChildren: RootRouteChildren = {
   authRouteRoute: authRouteRouteWithChildren,
   CreateOrganizationRoute: CreateOrganizationRoute,
   PermissionsRoute: PermissionsRoute,
-  SpeechModelRoute: SpeechModelRoute,
   WelcomeRoute: WelcomeRoute,
 }
 export const routeTree = rootRouteImport

@@ -17,6 +17,8 @@
   <a href="https://replay.hanzlah.com"><strong>replay.hanzlah.com</strong></a>
   ·
   <a href="https://github.com/hanzlah101/replay/releases/latest">Download</a>
+  ·
+  <a href="apps/web/public/demo.mp4">Demo video</a>
 </p>
 
 <p align="center">
@@ -27,6 +29,12 @@
 ---
 
 Replay records a meeting straight from your computer: your microphone as **Me** and the call's audio as **Them**. When the meeting ends, the recording goes to private storage, an agent writes structured notes from it, and everyone the host invited gets the audio, the notes and a short spoken recap, even if they missed the call.
+
+## Demo video
+
+[Watch the demo](apps/web/public/demo.mp4) (2 min 22 s). GitHub offers a file this size as a download instead of playing it in the page.
+
+Music: Sascha Ende, ende.app (CC BY 4.0). Sound effects: Kenney, kenney.nl (CC0). Statistics: Atlassian, "Workplace Woes: Meetings". Narration: a synthetic voice (Kokoro).
 
 ## Features
 
@@ -44,7 +52,7 @@ Replay records a meeting straight from your computer: your microphone as **Me** 
 | Milestone | Status |
 | --- | --- |
 | M1 Capture | Done: recording, upload, summaries, spoken recap |
-| M2 Transcribe | In progress: the on-device Whisper model downloads during onboarding; live "Me" / "Them" transcription is next |
+| M2 Transcribe | Next: live "Me" / "Them" transcription on your computer |
 | M3 Understand | Enhanced notes: your rough notes expanded with transcript context, each AI line linked to its source moment |
 | M4 Verify | Evidence checks against the transcript, one retry on invalid output, deduplication |
 | M5 Recap video | A 60 to 90 second highlight video with burned-in subtitles, cut from real clips |
@@ -75,7 +83,7 @@ flowchart LR
 
 ### Privacy
 
-Transcripts and your notes stay on your computer. A meeting's recording is uploaded to a private R2 bucket and summarized by Gemini, and only its members can see it. The app talks only to Clerk (sign-in), Replay's own API, R2 (through presigned URLs) and Hugging Face (the one-time speech model download; nothing is sent). The AI key lives on the server and never reaches the desktop app.
+A meeting's recording is uploaded to a private R2 bucket and summarized by Gemini, and only its members can see it. The app talks only to Clerk (sign-in), Replay's own API and R2 (through presigned URLs). The AI key lives on the server and never reaches the desktop app.
 
 While a meeting records, the app shows a red recording light and a consent note reminding the host to tell everyone on the call. The local recording is deleted from the computer once its upload is confirmed.
 
@@ -86,7 +94,6 @@ While a meeting records, the app shows a red recording light and a consent note 
 | Desktop shell | [Tauri v2](https://tauri.app) (Rust core + React webview) |
 | UI | React 19, React Compiler, TanStack Router, TanStack Query, TanStack Form, Tailwind CSS v4, shadcn/ui on Base UI, React Aria, wavesurfer.js |
 | Capture | ScreenCaptureKit (`screencapturekit` crate) on macOS, cpal on Windows and Linux; `fdk-aac` + `mp4` for AAC |
-| Speech model | whisper.cpp `ggml-large-v3-turbo-q8_0.bin` (874 MB), on-device |
 | Server | [TanStack Start](https://tanstack.com/start), [oRPC](https://orpc.unnoq.com) at `/api/rpc` |
 | Database | Postgres 18 with [Drizzle ORM](https://orm.drizzle.team) |
 | Storage | Cloudflare R2 through its S3 API, signed with `aws4fetch` |
@@ -167,8 +174,7 @@ On first launch Replay walks you through:
 
 1. A short welcome.
 2. **Permissions:** the microphone, and on macOS Screen & System Audio Recording too. macOS applies a screen recording grant only after a restart, and Replay offers to relaunch. Windows only checks that the microphone is switched on in Settings; Linux asks for nothing.
-3. **Speech model:** a one-time 874 MB download, resumable and checked by SHA-256.
-4. Sign in, then create or pick an organization and subscribe.
+3. Sign in, then create or pick an organization and subscribe.
 
 > **Dev builds on macOS:** `tauri dev` runs an unbundled binary, so macOS lists the permissions under the terminal that started it, not Replay. Reset them with `tccutil reset Microphone` and `tccutil reset ScreenCapture`.
 >
@@ -187,7 +193,6 @@ apps/
       components/ui/      shadcn / Base UI primitives
     src-tauri/src/
       recorder.rs         capture per platform, mixing, AAC, waveform, upload
-      speech_model.rs     Whisper model download and checks
       permissions.rs      microphone and screen recording access
       oauth.rs            social sign-in through the system browser
   web/                    TanStack Start: landing page and API (port 3001)
