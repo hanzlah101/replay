@@ -2,10 +2,11 @@ import { createFileRoute } from "@tanstack/react-router";
 import { z } from "zod";
 
 import {
+  DOWNLOADS,
   LATEST_RELEASE_API,
-  MAC_DISK_IMAGE_ENDING,
   RELEASES_URL,
 } from "@/modules/landing/landing.constants";
+import type { DownloadId } from "@/modules/landing/landing.constants";
 
 // The part of GitHub's release response we read; anything else is ignored.
 const releaseSchema = z.object({
@@ -14,10 +15,12 @@ const releaseSchema = z.object({
   ),
 });
 
-// The latest release's Apple silicon disk image, found by how its name ends
-// (the names carry the version). Null if GitHub can't be reached or the file
-// isn't there.
-const findDiskImage = async () => {
+const isDownloadId = (id: string): id is DownloadId =>
+  Object.hasOwn(DOWNLOADS, id);
+
+// The latest release's installer whose name ends with `ending` (the names
+// carry the version). Null if GitHub can't be reached or the file isn't there.
+const findInstaller = async (ending: string) => {
   const response = await fetch(LATEST_RELEASE_API, {
     headers: {
       accept: "application/vnd.github+json",
@@ -28,9 +31,7 @@ const findDiskImage = async () => {
     return null;
   }
   const release = releaseSchema.safeParse(await response.json());
-  const asset = release.data?.assets.find(({ name }) =>
-    name.endsWith(MAC_DISK_IMAGE_ENDING)
-  );
+  const asset = release.data?.assets.find(({ name }) => name.endsWith(ending));
   return asset?.browser_download_url ?? null;
 };
 
@@ -38,8 +39,11 @@ const findDiskImage = async () => {
 // requests an hour) is asked only a few times an hour. The fallback to the
 // release page isn't cached, so the link serves the file as soon as a release
 // is published.
-const handle = async () => {
-  const url = await findDiskImage().catch(() => null);
+const handle = async ({ params }: { params: { id: string } }) => {
+  if (!isDownloadId(params.id)) {
+    return new Response("Unknown download", { status: 404 });
+  }
+  const url = await findInstaller(DOWNLOADS[params.id]).catch(() => null);
   return new Response(null, {
     headers: {
       "cache-control":
@@ -50,7 +54,7 @@ const handle = async () => {
   });
 };
 
-// Used by the install script; the page itself offers only the command.
-export const Route = createFileRoute("/download")({
+// Used by the install scripts; the page itself offers only the commands.
+export const Route = createFileRoute("/download/$id")({
   server: { handlers: { GET: handle } },
 });
