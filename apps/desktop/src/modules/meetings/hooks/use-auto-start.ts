@@ -14,7 +14,7 @@ import { AUTO_START_GRACE_MS } from "@/modules/meetings/meetings.constants";
 const REFRESH_MS = 60_000;
 
 /**
- * Starts the signed-in user's scheduled meetings on this Mac at their time,
+ * Starts the signed-in user's scheduled meetings on this computer at their time,
  * as if they'd pressed Start: it records, marks the meeting live and says so
  * in a toast. Only while the app is open, at most `AUTO_START_GRACE_MS` late,
  * one meeting at a time, and never again after a start failed (the meeting
@@ -47,12 +47,12 @@ export const useAutoStart = () => {
       next &&
       setTimeout(
         () => {
-          // A sleeping Mac fires this late; past the grace period, leave it.
+          // A sleeping computer fires this late; past the grace period, leave it.
           if (!isDue(next.scheduledFor)) {
             return;
           }
           toastManager.add({
-            description: "Replay is recording it on this Mac.",
+            description: "Replay is recording it on this computer.",
             title: `“${next.title}” started`,
           });
           void startMeeting(next.id);

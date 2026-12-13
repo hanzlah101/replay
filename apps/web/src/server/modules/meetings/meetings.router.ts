@@ -422,7 +422,7 @@ export const meetingsRouter = {
       await transition(meeting, "scheduled", { status: "cancelled" });
     }),
 
-  /** The host's Mac has started recording. */
+  /** The host's computer has started recording. */
   start: protectedOS
     .input(meetingActionSchema)
     .handler(async ({ context, input }) => {
@@ -444,7 +444,7 @@ export const meetingsRouter = {
       });
     }),
 
-  /** A presigned URL the host's Mac PUTs the recording to (M4A, AAC). */
+  /** A presigned URL the host's computer PUTs the recording to (M4A, AAC). */
   uploadUrl: protectedOS
     .input(meetingActionSchema)
     .handler(async ({ context, input }) => {

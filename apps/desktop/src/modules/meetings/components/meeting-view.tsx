@@ -215,7 +215,7 @@ export const MeetingView = ({
 }: {
   meeting: MeetingDetail;
   isHost: boolean;
-  /** What this Mac holds of the meeting's recording; undefined while it's read. */
+  /** What this computer holds of the meeting's recording; undefined while it's read. */
   recordingState: RecordingState | undefined;
   members: OrganizationMember[];
   isLoadingMembers: boolean;

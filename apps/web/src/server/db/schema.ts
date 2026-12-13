@@ -17,7 +17,7 @@ import type {
 
 /**
  * Where a meeting is in its life:
- * scheduled → live (the host's Mac records) → processing (the audio uploads,
+ * scheduled → live (the host's computer records) → processing (the audio uploads,
  * then Gemini summarizes it) → ready, or failed when the summary couldn't be
  * written. Only a scheduled meeting can be cancelled.
  */

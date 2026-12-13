@@ -16,7 +16,7 @@ const SCENES = {
   },
   "/sign-in": {
     art: signInArt,
-    body: "Notes, recap videos and tickets from every call, made on your Mac. Nothing leaves it.",
+    body: "Notes, recap videos and tickets from every call, made on your computer.",
     title: "Every meeting, to go.",
   },
   "/sign-up": {

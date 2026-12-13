@@ -3,7 +3,7 @@ import {
   SCREEN_REQUESTED_KEY,
 } from "@/modules/onboarding/onboarding.constants";
 
-/** Whether this Mac has seen the welcome screens. */
+/** Whether this computer has seen the welcome screens. */
 export const hasOnboarded = () => localStorage.getItem(ONBOARDED_KEY) !== null;
 
 export const markOnboarded = () => {

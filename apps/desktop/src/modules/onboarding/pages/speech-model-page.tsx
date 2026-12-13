@@ -86,7 +86,7 @@ const DownloadStatus = ({ model }: { model: SpeechModel }) => {
 };
 
 /**
- * Replay transcribes on this Mac with Whisper, so the last setup step gets the
+ * Replay transcribes on this computer with Whisper, so the last setup step gets the
  * model: it starts downloading by itself, picks up where it stopped if the app
  * quit, and moves on once the download is checked.
  */
@@ -116,8 +116,8 @@ export const SpeechModelPage = () => {
     <main className="grid min-h-svh lg:grid-cols-2">
       <ArtPanel
         art={speechModelArt}
-        title="Teaching your Mac to listen."
-        body="A one-time download of Whisper, the speech model behind your live transcripts. Once it lands, both sides of every call become text right on this Mac."
+        title="Teaching your computer to listen."
+        body="A one-time download of Whisper, the speech model behind your live transcripts. Once it lands, both sides of every call become text right on this computer."
       />
       <section className="flex flex-col items-center justify-center px-6 py-12">
         <div className="flex w-full max-w-lg flex-col gap-8">
@@ -128,7 +128,7 @@ export const SpeechModelPage = () => {
             </h1>
             <p className="text-muted-foreground text-sm text-pretty">
               A one-time download. Replay uses it to transcribe your meetings
-              offline, so your audio never leaves your Mac.
+              offline, right on this computer.
             </p>
           </div>
           <div className="bg-card shadow-skeuo inset-ring-border flex flex-col gap-4 rounded-xl p-4 inset-ring">
@@ -139,7 +139,7 @@ export const SpeechModelPage = () => {
               <div className="flex min-w-0 flex-1 flex-col">
                 <p className="text-sm font-medium">Whisper large-v3 turbo</p>
                 <p className="text-muted-foreground text-sm">
-                  {megabytes(874_188_075)} · speech to text, on this Mac
+                  {megabytes(874_188_075)} · speech to text, on this computer
                 </p>
               </div>
             </div>

@@ -28,7 +28,7 @@ import type { RecordingState } from "@/modules/meetings/lib/recorder";
 import { AUTO_START_GRACE_MS } from "@/modules/meetings/meetings.constants";
 
 const CONSENT =
-  "Replay records your microphone and everything this Mac plays. Let everyone on the call know they're being recorded.";
+  "Replay records your microphone and everything this computer plays. Let everyone on the call know they're being recorded.";
 
 /** A spinner, a red recording light, or an icon. */
 const PanelIcon = ({ icon }: { icon: IconSvgElement | "busy" | "live" }) => {
@@ -89,8 +89,8 @@ const Scheduled = ({ meeting, isHost }: StateProps) => {
   if (!isHost) {
     return (
       <Panel icon={Mic01Icon} title="Not started yet">
-        The host records it from their Mac. You&rsquo;ll get the recording and
-        its summary here.
+        The host records it from their computer. You&rsquo;ll get the recording
+        and its summary here.
       </Panel>
     );
   }
@@ -188,7 +188,7 @@ const Live = ({ meeting, isHost, recordingState }: StateProps) => {
   return (
     <Panel
       icon={Mic01Icon}
-      title="Not recording on this Mac"
+      title="Not recording on this computer"
       action={endButton}
       error={error}
     >
@@ -204,7 +204,7 @@ const Uploading = ({ meeting, isHost, recordingState }: StateProps) => {
   if (!isHost) {
     return (
       <Panel icon="busy" title="Uploading the recording…">
-        The host&rsquo;s Mac is uploading it. The summary follows.
+        The host&rsquo;s computer is uploading it. The summary follows.
       </Panel>
     );
   }
@@ -234,14 +234,14 @@ const Uploading = ({ meeting, isHost, recordingState }: StateProps) => {
           </Button>
         }
       >
-        The recording is saved on this Mac. Upload it to get the summary.
+        The recording is saved on this computer. Upload it to get the summary.
       </Panel>
     );
   }
   return (
     <Panel
       icon={CloudUploadIcon}
-      title="No recording on this Mac"
+      title="No recording on this computer"
       error={error}
     >
       The recording was lost before it could be saved.
