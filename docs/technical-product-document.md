@@ -54,7 +54,7 @@ Meeting bots, mobile apps, multi-device sync, trained speaker diarization, AI-ge
 
 **Member:** open the meeting from the home list → play the recording, read the notes, play the recap.
 
-**Failure:** a failed upload step can be retried from where it stopped. A failed summary can be retried by the host (`meetings.retrySummary`).
+**Failure:** a failed upload step can be retried from where it stopped. A failed summary can be retried by the host (`meetings.retrySummary`). A summary that a server restart cut off starts again by itself when the API comes back.
 
 ## 6. Platform support
 
@@ -129,7 +129,7 @@ All procedures need a Clerk session token, an active organization and the Replay
 ## 10. Known limits
 
 - Clerk runs on its development instance, with a test billing gateway.
-- The summary runs in the API process: a server restart mid-summary leaves the meeting in "processing".
+- The summary runs in the API process, not a job queue. Interrupted summaries resume when the API restarts, which relies on a single API process.
 - One recording at a time per computer, and only the host's computer records.
 - macOS builds aren't notarized and Windows builds aren't signed; installs go through the site's commands.
 

@@ -1,6 +1,6 @@
 import { createGoogleGenerativeAI } from "@ai-sdk/google";
 import { generateSpeech, generateText, Output, uploadFile } from "ai";
-import { eq } from "drizzle-orm";
+import { and, eq, isNotNull } from "drizzle-orm";
 import { z } from "zod";
 
 import { db } from "@/server/db/client";
@@ -237,6 +237,32 @@ const narrate = async (meeting: Meeting, script: string) => {
   }
 };
 
+/** The meetings this process is summarizing right now. */
+const SUMMARIZING = new Set<string>();
+
+/**
+ * The meeting, while its summary is still owed. A summary only ever moves a
+ * processing meeting, so a second run of the same meeting can't undo a
+ * finished one.
+ */
+const stillProcessing = (id: string) =>
+  and(eq(meetings.id, id), eq(meetings.status, "processing"));
+
+/**
+ * Marks the meeting failed, so its host can try again. Never throws: a
+ * summary runs in the background, where a rejection would end the process.
+ */
+const markFailed = async (id: string) => {
+  try {
+    await db
+      .update(meetings)
+      .set({ status: "failed" })
+      .where(stillProcessing(id));
+  } catch (error) {
+    console.error(`Meeting ${id} couldn't be marked failed:`, error);
+  }
+};
+
 /**
  * Writes the meeting's summary from its audio, has its narration read aloud
  * and marks it ready, or failed if Gemini couldn't. The audio goes through Gemini's Files API, so long
@@ -245,6 +271,7 @@ const narrate = async (meeting: Meeting, script: string) => {
 export const summarizeMeeting = async (
   meeting: Meeting & { audioKey: string }
 ) => {
+  SUMMARIZING.add(meeting.id);
   try {
     const durationSeconds = durationOf(meeting);
     const [audio, roster] = await Promise.all([
@@ -295,12 +322,58 @@ export const summarizeMeeting = async (
     await db
       .update(meetings)
       .set({ ...narration, status: "ready", summary })
-      .where(eq(meetings.id, meeting.id));
+      .where(stillProcessing(meeting.id));
   } catch (error) {
     console.error(`Summarizing meeting ${meeting.id} failed:`, error);
-    await db
-      .update(meetings)
-      .set({ status: "failed" })
-      .where(eq(meetings.id, meeting.id));
+    await markFailed(meeting.id);
+  } finally {
+    SUMMARIZING.delete(meeting.id);
+  }
+};
+
+/** Whether this process has looked for interrupted summaries, or is looking. */
+let looked = false;
+
+/**
+ * Summarizes again every meeting whose summary a restart cut off. A summary
+ * runs in the server process and dies with it, which would leave the meeting
+ * processing for good. A meeting that is processing with its audio uploaded,
+ * and that this process isn't summarizing, was the last process's. Its
+ * recording is still in the bucket, so nothing is uploaded again. A meeting
+ * whose audio is still on its way isn't touched: `meetings.uploaded` starts
+ * that summary.
+ *
+ * Call it on every API request. It looks once per process, and again on a
+ * later request if the lookup failed. Never throws.
+ */
+export const resumeSummaries = async () => {
+  if (looked) {
+    return;
+  }
+  looked = true;
+  let interrupted: Meeting[];
+  try {
+    interrupted = await db
+      .select()
+      .from(meetings)
+      .where(
+        and(eq(meetings.status, "processing"), isNotNull(meetings.audioKey))
+      );
+  } catch (error) {
+    console.error("Looking for interrupted summaries failed:", error);
+    looked = false;
+    return;
+  }
+  // Decided now, while "not being summarized here" still means "cut off".
+  const cutOff = interrupted.filter((meeting) => !SUMMARIZING.has(meeting.id));
+  for (const meeting of cutOff) {
+    const { audioKey } = meeting;
+    if (audioKey !== null) {
+      console.log(`Resuming meeting ${meeting.id}'s summary.`);
+      // One at a time: each run holds a whole recording in memory and calls
+      // Gemini three times, and a restart can cut off several at once.
+      // oxlint-disable-next-line no-await-in-loop -- sequential on purpose
+      await summarizeMeeting({ ...meeting, audioKey });
+    }
   }
 };

@@ -157,7 +157,7 @@ sequenceDiagram
   A-->>W: summary, presigned audioUrl and narrationUrl (6 h)
 ```
 
-Finish skips steps already done, so a failed upload is retried from where it stopped. The summary runs in the API process, not a queue: a restart mid-summary leaves the meeting in `processing`.
+Finish skips steps already done, so a failed upload is retried from where it stopped. The summary runs in the API process, not a queue. A restart cuts a running summary off, so when the API starts again it resumes, one at a time, every meeting that is still `processing` with its audio uploaded. The recording is already in R2, so nothing is uploaded twice.
 
 ## Data model
 

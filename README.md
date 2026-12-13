@@ -78,7 +78,7 @@ flowchart LR
 
 1. **Record.** The host starts the meeting. Rust writes each track to its own WAV, aligned on buffer timestamps.
 2. **Finish.** On stop, Rust mixes and encodes the audio, measures the waveform, uploads it to a presigned R2 URL and deletes the local copy once the server confirms. A failed step can be retried without redoing the earlier ones.
-3. **Summarize.** The server sends the recording to Gemini and asks for schema-checked notes plus a narration script, then turns the script into speech.
+3. **Summarize.** The server sends the recording to Gemini and asks for schema-checked notes plus a narration script, then turns the script into speech. If the server restarts mid-summary, it picks the meeting up again when it comes back.
 4. **Share.** The meeting moves from `scheduled` to `live`, `processing` and `ready`. Members open it and play the recording and recap from presigned URLs.
 
 ### Privacy
@@ -86,6 +86,18 @@ flowchart LR
 A meeting's recording is uploaded to a private R2 bucket and summarized by Gemini, and only its members can see it. The app talks only to Clerk (sign-in), Replay's own API and R2 (through presigned URLs). The AI key lives on the server and never reaches the desktop app.
 
 While a meeting records, the app shows a red recording light and a consent note reminding the host to tell everyone on the call. The local recording is deleted from the computer once its upload is confirmed.
+
+## Google technologies
+
+| Technology | What it does in Replay | Where |
+| --- | --- | --- |
+| **Gemini API**, `gemini-flash-latest` | Listens to the recording itself, with no transcript in between, and writes the notes as schema-checked JSON: overview, topics, decisions, action items and open questions, each with its moment in the recording. | [`meetings.summary.ts`](apps/web/src/server/modules/meetings/meetings.summary.ts) |
+| **Gemini Files API** | Carries the recording to the model, so a long meeting doesn't hit the inline request limit. | [`meetings.summary.ts`](apps/web/src/server/modules/meetings/meetings.summary.ts) |
+| **Gemini TTS**, `gemini-3.8-flash-tts` (voice Charon) | Reads the narration script aloud: the spoken recap on every meeting page. | [`meetings.summary.ts`](apps/web/src/server/modules/meetings/meetings.summary.ts) |
+| **Google Cloud Compute Engine** | One `e2-small` VM runs the API, Postgres and Caddy with Docker Compose. GitHub Actions builds the image and deploys it when a push to `main` touches the server. | [`deploy/`](deploy), [`deploy-api.yml`](.github/workflows/deploy-api.yml) |
+| **Google sign-in** | "Continue with Google" through Clerk's native OAuth flow: the system browser and a loopback redirect, because Google refuses sign-in inside a webview. | [`oauth.rs`](apps/desktop/src-tauri/src/oauth.rs), [`social-sign-in.ts`](apps/desktop/src/modules/auth/lib/social-sign-in.ts) |
+
+Both models are called on the server through the Vercel AI SDK's Google provider (`@ai-sdk/google`). The Gemini key never reaches the desktop app.
 
 ## Tech stack
 
@@ -97,7 +109,8 @@ While a meeting records, the app shows a red recording light and a consent note 
 | Server | [TanStack Start](https://tanstack.com/start), [oRPC](https://orpc.unnoq.com) at `/api/rpc` |
 | Database | Postgres 18 with [Drizzle ORM](https://orm.drizzle.team) |
 | Storage | Cloudflare R2 through its S3 API, signed with `aws4fetch` |
-| AI | Gemini (`gemini-flash-latest`) and Gemini TTS through the [Vercel AI SDK](https://ai-sdk.dev) |
+| AI | Gemini (`gemini-flash-latest`) and Gemini TTS (`gemini-3.8-flash-tts`) through the [Vercel AI SDK](https://ai-sdk.dev) |
+| Hosting | Google Cloud Compute Engine (Docker Compose, Caddy), deployed by GitHub Actions |
 | Auth and billing | [Clerk](https://clerk.com) (organizations, Clerk Billing) via `tauri-plugin-clerk` |
 | Tooling | Bun workspaces, Ultracite (Oxlint + Oxfmt), Lefthook, mprocs |
 
