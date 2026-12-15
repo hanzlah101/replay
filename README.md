@@ -32,7 +32,7 @@ Replay records a meeting straight from your computer: your microphone as **Me** 
 
 ## Demo video
 
-[Watch the demo](apps/web/public/demo.mp4) (2 min 22 s). GitHub offers a file this size as a download instead of playing it in the page.
+[Watch the demo](apps/web/public/demo.mp4) (2 min 22 s, 1080p, under 10 MB so GitHub plays it in the page).
 
 Music: Sascha Ende, ende.app (CC BY 4.0). Sound effects: Kenney, kenney.nl (CC0). Statistics: Atlassian, "Workplace Woes: Meetings". Narration: a synthetic voice (Kokoro).
 
